@@ -8,15 +8,18 @@
 @import "@fontsource/be-vietnam-pro/700.css";
 @import "@fontsource/jetbrains-mono/500.css";
 @import "@fontsource/jetbrains-mono/700.css";
+@import "@fontsource/playfair-display/600-italic.css";
+@import "@fontsource/playfair-display/700-italic.css";
 
-/* GREENBOX Official Brand Palette synced 100% with Team Presentation Slide */
+/* GREENBOX 4.0 — Botanical Luxury Design System (100% Unified Token Set) */
 @theme {
   --font-display: "Plus Jakarta Sans", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-editorial: "Playfair Display", Georgia, serif;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-gb-green: #006543;
-  --color-gb-green-dark: #0A3D28;
+  --color-gb-moss: #07291B;
   --color-gb-leaf: #4BA83B;
   --color-gb-cream: #F5F0E6;
   --color-gb-mint: #E2EFDC;
@@ -30,7 +33,7 @@
     scroll-behavior: smooth;
     font-family: var(--font-sans);
     background-color: #F5F0E6;
-    color: #112305;
+    color: #07291B;
   }
 
   .tabular-nums {
@@ -38,6 +41,20 @@
   }
 }
 
+.font-editorial {
+  font-family: var(--font-editorial);
+  font-style: italic;
+}
+
+/* Subtle Organic Grain & Ambient Sunlit Glow */
+.botanical-canvas {
+  background-color: #F5F0E6;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 85% 0%, rgba(226, 239, 220, 0.78), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 10% 18%, rgba(255, 206, 73, 0.14), transparent 55%);
+}
+
+/* GPU-Composited QR Laser */
 @keyframes scanLaserGPU {
   0%, 100% {
     transform: translateY(8px);
@@ -56,15 +73,55 @@
   right: 8%;
   height: 2.5px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, transparent, #006543, #4BA83B, #006543, transparent);
-  box-shadow: 0 0 12px 2px rgba(0, 101, 67, 0.65);
+  background: linear-gradient(90deg, transparent, #006543, #FFCE49, #006543, transparent);
+  box-shadow: 0 0 14px 2px rgba(0, 101, 67, 0.7);
   animation: scanLaserGPU 2.6s ease-in-out infinite;
   will-change: transform;
   pointer-events: none;
 }
 
+/* Liquid-Fill Shimmer for Group-Buy Unlock Bar */
+@keyframes shimmerSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.shimmer-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+  animation: shimmerSlide 2.2s ease-in-out infinite;
+}
+
+/* Infinite Smooth Marquee (Pauses on Hover) */
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+  will-change: transform;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* 3D Isometric Crate Depth */
+.crate-3d {
+  background: linear-gradient(145deg, #FFFFFF 0%, #F5F0E6 100%);
+  box-shadow:
+    0 22px 45px -16px rgba(7, 41, 27, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(0, 101, 67, 0.12);
+}
+
 .shadow-gb {
-  box-shadow: 0 14px 36px -12px rgba(0, 101, 67, 0.18);
+  box-shadow: 0 14px 36px -12px rgba(0, 101, 67, 0.22);
 }
 
 .stamp-official {
@@ -87,13 +144,4 @@
 @media print {
   body { background: #FFFFFF !important; }
   .no-print { display: none !important; }
-  .print-only-sheet {
-    position: static !important;
-    width: 100% !important;
-    max-width: none !important;
-    box-shadow: none !important;
-    border: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
 }

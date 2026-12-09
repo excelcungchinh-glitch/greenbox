@@ -28,6 +28,13 @@ export const CART_ADDONS: AddonItem[] = [
   { id: 'tofu', name: 'Đậu hũ non sạch (2 hộp)', price: 18000 },
 ];
 
+export const BASE_SWAP_OPTIONS: Record<string, { name: string; image: string }> = {
+  khoailang: { name: 'Cà chua bi chùm', image: 'images/cachua.jpg' },
+  bido: { name: 'Bông cải xanh baby', image: 'images/caithia.jpg' },
+  carot: { name: 'Cải bó xôi tươi', image: 'images/mongtoi.jpg' },
+  bo: { name: 'Xà lách thủy canh', image: 'images/xalach.jpg' },
+};
+
 interface ToastMessage {
   id: string;
   text: string;
@@ -130,6 +137,7 @@ export const useGreenboxStore = create<GreenboxState>()(
       swapBaseItem: (baseId) => {
         const current = get().swappedBaseMap;
         const baseItem = BASE_ITEMS_70.find((b) => b.id === baseId);
+        const swapTarget = BASE_SWAP_OPTIONS[baseId] ?? { name: 'Cà chua bi chùm', image: 'images/cachua.jpg' };
         if (!baseItem) return;
         if (current[baseId]) {
           const next = { ...current };
@@ -137,8 +145,8 @@ export const useGreenboxStore = create<GreenboxState>()(
           set({ swappedBaseMap: next });
           get().pushToast(`Đã giữ lại ${baseItem.shortName} trong hộp`, 'info');
         } else {
-          set({ swappedBaseMap: { [baseId]: 'Cà chua bi chùm' } });
-          get().pushToast(`Đã đổi ${baseItem.shortName} → Cà chua bi chùm (miễn phí)`, 'success');
+          set({ swappedBaseMap: { ...current, [baseId]: swapTarget.name } });
+          get().pushToast(`Đã đổi ${baseItem.shortName} → ${swapTarget.name} (miễn phí)`, 'success');
         }
       },
 
