@@ -1,114 +1,59 @@
-import { Radar, RotateCcw, ShieldCheck, Sprout } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useGreenboxStore } from '../../store/useGreenboxStore';
 
 export function Footer() {
-  const portal = useGreenboxStore((s) => s.portal);
-  const setPortal = useGreenboxStore((s) => s.setPortal);
   const resetDemo = useGreenboxStore((s) => s.resetDemo);
 
   return (
-    <footer className="no-print bg-white border-t border-emerald-950/8 mt-16 pt-12 pb-24 sm:pb-10 px-4 sm:px-6">
+    <footer className="no-print bg-[#006543] text-[#F5F0E6] mt-20 pt-12 pb-24 sm:pb-10 px-5 sm:px-8">
       <div className="max-w-7xl mx-auto">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-100">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#0F7C39] text-white flex items-center justify-center">
-                <Sprout className="w-4 h-4" />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
+          <div className="space-y-3 lg:col-span-2">
+            <div className="flex items-center gap-3">
+              <img
+                src="images/logo-greenbox.jpeg"
+                alt="GreenBox"
+                className="w-11 h-11 rounded-xl bg-white p-0.5 object-contain"
+              />
+              <div>
+                <div className="font-display font-extrabold text-xl text-white">GreenBox</div>
+                <div className="text-xs text-[#DEEEB5]">Từ nông trang đến bàn ăn • Farm to Table</div>
               </div>
-              <span className="font-display font-extrabold text-lg text-[#0B2416]">
-                GREEN<span className="text-[#0F7C39]">BOX</span>
-              </span>
             </div>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Dịch vụ hộp rau an toàn định kỳ theo quy trình VietGAP (TCVN 11892-1:2017). Thu hoạch theo đơn chốt D-2, giao tận sảnh chung cư TP.HCM trong 24 giờ.
+            <p className="text-xs text-[#F5F0E6]/80 max-w-md leading-relaxed">
+              Dịch vụ cung cấp gói rau củ an toàn định kỳ theo quy trình VietGAP (TCVN 11892-1:2017), kết nối trực tiếp vùng trồng Đắk Lắk & Củ Chi đến căn hộ và trường mầm non tại TP.HCM.
             </p>
           </div>
 
           <div>
-            <h4 className="font-display font-bold text-xs uppercase tracking-wider text-[#0B2416] mb-3">
-              Khách hàng gia đình
+            <h4 className="font-display font-bold text-xs uppercase tracking-wider text-[#FFCE49] mb-3">
+              Điều hướng nhanh
             </h4>
-            <ul className="space-y-2 text-xs text-slate-500">
-              <li>
-                <button onClick={() => setPortal('b2c')} className="hover:text-[#0F7C39] transition">
-                  Đặt Hộp 70/30 (169.000đ)
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setPortal('member')} className="hover:text-[#0F7C39] transition">
-                  Cổng Hội Viên & Tạm dừng gói
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setPortal('trace')} className="hover:text-[#0F7C39] transition">
-                  Tra cứu Hộ chiếu QR & QC 3 Chốt
-                </button>
-              </li>
+            <ul className="space-y-2 text-xs text-[#F5F0E6]/85">
+              <li><a href="#services" className="hover:text-white transition">Dịch vụ GreenBox</a></li>
+              <li><a href="#order" className="hover:text-white transition">Danh sách sản phẩm & Đặt hộp</a></li>
+              <li><a href="#tracking" className="hover:text-white transition">Tra cứu hành trình đơn hàng</a></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="font-display font-bold text-xs uppercase tracking-wider text-[#0B2416] mb-3">
-              Đối tác B2B
+            <h4 className="font-display font-bold text-xs uppercase tracking-wider text-[#FFCE49] mb-3">
+              Khu vực phục vụ
             </h4>
-            <ul className="space-y-2 text-xs text-slate-500">
-              <li>
-                <button onClick={() => setPortal('b2b')} className="hover:text-[#0F7C39] transition">
-                  Cung ứng Trường Mầm non & Nhà hàng
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setPortal('b2b')} className="hover:text-[#0F7C39] transition">
-                  Hồ sơ Kiểm thực 3 bước (QĐ 1246)
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setPortal('b2b')} className="hover:text-[#0F7C39] transition">
-                  Đăng ký nhận mẫu thử miễn phí
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-display font-bold text-xs uppercase tracking-wider text-[#0B2416] mb-3">
-              Cam kết chất lượng
-            </h4>
-            <div className="p-3.5 rounded-2xl bg-[#EAF6EE] border border-[#0F7C39]/15 text-xs text-[#0B2416] space-y-1.5">
-              <div className="flex items-center gap-1.5 font-bold text-[#0F7C39]">
-                <ShieldCheck className="w-4 h-4" /> 1 Đổi 1 trong 24 giờ
-              </div>
-              <p className="text-[11px] text-slate-600 leading-relaxed">
-                100% lô rau ăn lá test nhanh âm tính BVTV/Nitrat trước khi xuất vườn. Kiểm nghiệm định kỳ QUATEST 3.
-              </p>
-            </div>
+            <p className="text-xs text-[#F5F0E6]/85 leading-relaxed">
+              Vinhomes Central Park • Masteri Thảo Điền • Sky Garden Phú Mỹ Hưng • Sunrise City và hệ thống trường mầm non TP.HCM.
+            </p>
           </div>
         </div>
 
-        {/* Bottom Legal & Discreet Internal Ops Switcher (Hidden from main customer nav!) */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <div>© 2026 GREENBOX Vietnam • Chuỗi cung ứng rau an toàn Đắk Lắk – Củ Chi – TP.HCM</div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={resetDemo}
-              className="inline-flex items-center gap-1.5 text-slate-400 hover:text-slate-700 transition"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset dữ liệu
-            </button>
-            <span className="text-slate-200">|</span>
-            <button
-              onClick={() => setPortal(portal === 'ops' ? 'b2c' : 'ops')}
-              title="Phím tắt: Ctrl + Shift + O"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold transition ${
-                portal === 'ops'
-                  ? 'bg-[#0B2416] text-[#84CC16]'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-              }`}
-            >
-              <Radar className="w-3.5 h-3.5" />
-              {portal === 'ops' ? 'Đang xem Cổng Vận Hành (Ops)' : 'Cổng Vận Hành (Demo)'}
-            </button>
-          </div>
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#F5F0E6]/70">
+          <div>© 2026 GreenBox Vietnam — Dịch vụ cung ứng rau sạch định kỳ Farm-to-Table</div>
+          <button
+            onClick={resetDemo}
+            className="inline-flex items-center gap-1.5 text-[#F5F0E6]/70 hover:text-white transition"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Làm mới dữ liệu mẫu
+          </button>
         </div>
       </div>
     </footer>

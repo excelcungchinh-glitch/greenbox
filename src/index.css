@@ -9,31 +9,28 @@
 @import "@fontsource/jetbrains-mono/500.css";
 @import "@fontsource/jetbrains-mono/700.css";
 
+/* GREENBOX Official Brand Palette synced 100% with Team Presentation Slide */
 @theme {
   --font-display: "Plus Jakarta Sans", "Be Vietnam Pro", system-ui, sans-serif;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-brand-50: #EAF6EE;
-  --color-brand-100: #D1F0DC;
-  --color-brand-200: #A5E2BA;
-  --color-brand-500: #16A34A;
-  --color-brand-600: #0F7C39;
-  --color-brand-700: #0B612C;
-  --color-brand-800: #094D24;
-  --color-brand-900: #0B2416;
-
-  --color-canvas: #F6FAF7;
-  --color-tint: #EAF6EE;
-  --color-accent-500: #F97316;
-  --color-accent-600: #EA580C;
-  --color-lime-500: #84CC16;
+  --color-gb-green: #006543;
+  --color-gb-green-dark: #0A3D28;
+  --color-gb-leaf: #4BA83B;
+  --color-gb-cream: #F5F0E6;
+  --color-gb-mint: #E2EFDC;
+  --color-gb-orange: #E88A24;
+  --color-gb-gold: #FFCE49;
+  --color-gb-earth: #72371E;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    background-color: #F5F0E6;
+    color: #112305;
   }
 
   .tabular-nums {
@@ -41,14 +38,13 @@
   }
 }
 
-/* 100% GPU-Composited Animations (transform / opacity only) */
 @keyframes scanLaserGPU {
   0%, 100% {
-    transform: translateY(10px);
+    transform: translateY(8px);
     opacity: 0.85;
   }
   50% {
-    transform: translateY(176px);
+    transform: translateY(152px);
     opacity: 1;
   }
 }
@@ -60,19 +56,15 @@
   right: 8%;
   height: 2.5px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, transparent, #16A34A, #84CC16, #16A34A, transparent);
-  box-shadow: 0 0 12px 2px rgba(22, 163, 74, 0.7);
+  background: linear-gradient(90deg, transparent, #006543, #4BA83B, #006543, transparent);
+  box-shadow: 0 0 12px 2px rgba(0, 101, 67, 0.65);
   animation: scanLaserGPU 2.6s ease-in-out infinite;
   will-change: transform;
   pointer-events: none;
 }
 
-.qr-laser-gpu.fast {
-  animation-duration: 0.75s;
-}
-
-.shadow-brand {
-  box-shadow: 0 12px 32px -10px rgba(15, 124, 57, 0.16);
+.shadow-gb {
+  box-shadow: 0 14px 36px -12px rgba(0, 101, 67, 0.18);
 }
 
 .stamp-official {
@@ -92,20 +84,13 @@
   }
 }
 
-/* Clean A4 Print Isolation for QĐ 1246 & QUATEST 3 (Fixes DEF-08) */
 @media print {
-  body {
-    background: #FFFFFF !important;
-  }
-  .no-print {
-    display: none !important;
-  }
+  body { background: #FFFFFF !important; }
+  .no-print { display: none !important; }
   .print-only-sheet {
     position: static !important;
     width: 100% !important;
     max-width: none !important;
-    max-height: none !important;
-    overflow: visible !important;
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;

@@ -37,7 +37,6 @@ export function CheckoutDrawer() {
   const clusters = useGreenboxStore((s) => s.clusters);
   const placeOrder = useGreenboxStore((s) => s.placeOrder);
   const pushToast = useGreenboxStore((s) => s.pushToast);
-  const setPortal = useGreenboxStore((s) => s.setPortal);
 
   // CEO #9: Ultra-fast 10-second Checkout — ONLY 2 fields (Zalo Phone + Apartment)!
   const [phone, setPhone] = useState('0909 686 248');
@@ -404,11 +403,13 @@ export function CheckoutDrawer() {
                 <button
                   onClick={() => {
                     setCartOpen(false);
-                    setPortal('member');
+                    setTimeout(() => {
+                      document.getElementById('tracking')?.scrollIntoView({ behavior: 'smooth' });
+                    }, 180);
                   }}
-                  className="w-full py-3.5 rounded-full bg-[#0B2416] hover:bg-[#0F7C39] text-white font-bold text-sm transition flex items-center justify-center gap-2"
+                  className="w-full py-3.5 rounded-full bg-[#006543] hover:bg-[#0A3D28] text-white font-bold text-sm transition flex items-center justify-center gap-2"
                 >
-                  <span>Theo dõi hành trình đơn 24h</span>
+                  <span>Theo dõi hành trình đơn hàng</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
