@@ -204,13 +204,24 @@ export function GreenboxLanding() {
       {/* ================================================================= */}
       <section id="services" className="scroll-mt-20 bg-white py-16 lg:py-20 border-y border-[#006543]/10">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
-          <div className="max-w-2xl">
-            <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E88A24] mb-2">
-              Dịch vụ GreenBox
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E88A24] mb-2">
+                Dịch vụ GreenBox
+              </div>
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#112305] leading-tight">
+                Giải pháp đi chợ hiện đại
+                <span className="block">cho gia đình bận rộn</span>
+              </h2>
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#112305] leading-tight">
-              Giải pháp đi chợ hiện đại cho gia đình bận rộn
-            </h2>
+
+            <a
+              href="#order"
+              className="px-6 py-3.5 rounded-full bg-[#006543] hover:bg-[#0A3D28] active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-gb transition inline-flex items-center gap-2 self-start md:self-auto shrink-0"
+            >
+              <span>CHỌN RAU CHO BỮA ĂN CỦA BẠN</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
           </div>
 
           <div className="grid md:grid-cols-3 gap-7">
@@ -266,33 +277,89 @@ export function GreenboxLanding() {
       {/* SECTION 3: PRODUCT LIST & DIRECT ORDERING (#order)                */}
       {/* ================================================================= */}
       <section id="order" className="scroll-mt-20 max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-20 space-y-10">
-        {/* Heading + Plan Switcher */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div>
+        {/* Heading + Structured Plan Selector (Trial + Family & Eat-Clean Week/Month/Quarter) */}
+        <div className="grid lg:grid-cols-12 gap-6 items-end">
+          <div className="lg:col-span-5">
             <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E88A24] mb-2">
               Danh sách sản phẩm & Đặt hộp
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#112305]">
-              Tùy chỉnh hộp rau 3kg của bạn
+              Tùy chỉnh phần rau của bạn
             </h2>
+            <p className="text-sm text-[#594D35] mt-2">
+              Chọn dòng hộp và chu kỳ phù hợp — chiết khấu đến 10% khi đăng ký theo Quý.
+            </p>
           </div>
 
-          <div className="inline-flex flex-wrap p-1.5 rounded-full bg-white border border-[#006543]/15 shadow-xs self-start lg:self-auto">
-            {SUBSCRIPTION_PLANS.map((p) => {
-              const active = p.id === selectedPlanId;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => setPlan(p.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold transition ${
-                    active ? 'bg-[#006543] text-white shadow-xs' : 'text-[#594D35] hover:text-[#006543]'
-                  }`}
-                >
-                  {p.boxes === 1 ? 'Dùng thử 1 hộp' : p.boxes === 4 ? 'Gói 4 tuần' : '8 hộp/tháng'} •{' '}
-                  <span className="font-mono">{fmtVND(p.pricePerBox)}</span>
-                </button>
-              );
-            })}
+          <div className="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-5 border border-[#006543]/15 shadow-xs space-y-3">
+            {/* Row 0: Dùng thử 1 hộp */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F5F0E6]">
+              <span className="text-xs font-extrabold text-[#112305]">Trải nghiệm lần đầu</span>
+              <button
+                onClick={() => setPlan('trial_1w')}
+                className={`px-4 py-2 rounded-full text-xs font-bold transition ${
+                  selectedPlanId === 'trial_1w'
+                    ? 'bg-[#006543] text-white shadow-xs'
+                    : 'bg-[#F5F0E6] text-[#112305] hover:bg-[#E2EFDC]'
+                }`}
+              >
+                Dùng thử 1 hộp • <span className="font-mono">169.000đ</span>
+              </button>
+            </div>
+
+            {/* Row 1: Hộp Gia đình trẻ (Tuần / Tháng / Quý) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-display font-bold text-sm text-[#006543]">Hộp Gia đình trẻ</div>
+                <div className="text-[11px] text-[#594D35]">3,0 kg/tuần • Đủ 3–4 bữa cơm nhà</div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {SUBSCRIPTION_PLANS.filter((p) => p.line === 'family').map((p) => {
+                  const active = p.id === selectedPlanId;
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => setPlan(p.id)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition border ${
+                        active
+                          ? 'bg-[#006543] text-white border-[#006543] shadow-xs'
+                          : 'bg-[#F5F0E6]/70 text-[#112305] border-transparent hover:border-[#006543]/30'
+                      }`}
+                    >
+                      <span>{p.shortPeriod}: </span>
+                      <span className="font-mono">{fmtVND(p.priceTotal)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Row 2: Hộp "Eat-Clean & Gym" (Tuần / Tháng / Quý) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[#F5F0E6]">
+              <div className="min-w-0">
+                <div className="font-display font-bold text-sm text-[#E88A24]">Hộp “Eat-Clean & Gym”</div>
+                <div className="text-[11px] text-[#594D35]">2,5 kg/tuần • Giàu xơ, kiểm soát calo</div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {SUBSCRIPTION_PLANS.filter((p) => p.line === 'eatclean').map((p) => {
+                  const active = p.id === selectedPlanId;
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => setPlan(p.id)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition border ${
+                        active
+                          ? 'bg-[#E88A24] text-white border-[#E88A24] shadow-xs'
+                          : 'bg-[#F5F0E6]/70 text-[#112305] border-transparent hover:border-[#E88A24]/40'
+                      }`}
+                    >
+                      <span>{p.shortPeriod}: </span>
+                      <span className="font-mono">{fmtVND(p.priceTotal)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -476,7 +543,7 @@ export function GreenboxLanding() {
             <div className="bg-white rounded-3xl p-6 border border-[#006543]/15 shadow-xl shadow-[#006543]/8 space-y-5">
               <div className="flex items-baseline justify-between">
                 <span className="font-display font-extrabold text-lg text-[#112305]">Hộp của bạn</span>
-                <span className="font-mono text-xs text-[#594D35]">3,0 kg • 7 món</span>
+                <span className="font-mono text-xs text-[#594D35]">{currentPlan.weightLabel} • 7 món</span>
               </div>
 
               <div className="flex items-center -space-x-2">

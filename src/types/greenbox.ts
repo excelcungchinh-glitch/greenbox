@@ -1,10 +1,21 @@
 export type PortalMode = 'b2c' | 'member' | 'trace' | 'b2b' | 'ops';
 
-export type SubscriptionPlanId = 'trial_1w' | 'family_4w' | 'warm_8b';
+export type SubscriptionPlanId =
+  | 'trial_1w'
+  | 'family_week'
+  | 'family_month'
+  | 'family_quarter'
+  | 'eatclean_week'
+  | 'eatclean_month'
+  | 'eatclean_quarter';
 
 export interface SubscriptionPlan {
   id: SubscriptionPlanId;
+  line: 'trial' | 'family' | 'eatclean';
+  period: 'trial' | 'week' | 'month' | 'quarter';
   name: string;
+  shortPeriod: string;
+  weightLabel: string;
   badge?: string;
   boxes: number;
   priceTotal: number;

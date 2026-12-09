@@ -111,7 +111,17 @@ export const useGreenboxStore = create<GreenboxState>()(
       toasts: [],
 
       setPortal: (portal) => set({ portal }),
-      setPlan: (selectedPlanId) => set({ selectedPlanId }),
+      setPlan: (selectedPlanId) => {
+        const plan = SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlanId);
+        if (plan?.line === 'eatclean') {
+          set({
+            selectedPlanId,
+            selectedLeafyIds: ['xalach', 'bongcaixanh', 'cachuabi'],
+          });
+        } else {
+          set({ selectedPlanId });
+        }
+      },
       setCluster: (selectedClusterId) => set({ selectedClusterId }),
       setAllowSeasonalSub: (allowSeasonalSub) => set({ allowSeasonalSub }),
       setCartOpen: (isCartOpen) => set({ isCartOpen }),

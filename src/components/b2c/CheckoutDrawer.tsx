@@ -198,10 +198,10 @@ export function CheckoutDrawer() {
                     {plan.id === 'trial_1w' && (
                       <button
                         type="button"
-                        onClick={() => setPlan('family_4w')}
+                        onClick={() => setPlan('family_month')}
                         className="w-full mt-1 py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#EA580C] text-xs font-bold transition text-left flex items-center justify-between"
                       >
-                        <span>Nâng lên Gói 4 tuần tiết kiệm 36.000đ?</span>
+                        <span>Nâng lên Hộp Gia đình trẻ (Tháng) tiết kiệm 36.000đ?</span>
                         <span>Đổi →</span>
                       </button>
                     )}
