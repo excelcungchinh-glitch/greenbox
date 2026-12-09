@@ -93,7 +93,7 @@ interface GreenboxState {
 const DEFAULT_PERSISTED = {
   portal: 'b2c' as PortalMode,
   selectedPlanId: 'trial_1w' as SubscriptionPlanId,
-  selectedClusterId: 'q7',
+  selectedClusterId: 'q7tanbinh',
   selectedLeafyIds: ['caingot', 'raumuong', 'xalach'],
   swappedBaseMap: {} as Record<string, string>,
   selectedAddonIds: [] as string[],
@@ -317,8 +317,8 @@ export const useGreenboxStore = create<GreenboxState>()(
       },
     }),
     {
-      name: 'greenbox_v2_ceo_store',
-      version: 3,
+      name: 'greenbox_v4_districts_store',
+      version: 4,
       partialize: (state) => ({
         portal: state.portal,
         selectedPlanId: state.selectedPlanId,

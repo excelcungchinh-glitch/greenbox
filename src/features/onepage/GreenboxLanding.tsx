@@ -591,15 +591,20 @@ export function GreenboxLanding() {
             </button>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-              <span className={clusterUnlocked ? 'text-[#006543]' : 'text-[#E88A24]'}>
-                {clusterUnlocked
-                  ? `✓ Tuyến ${currentCluster.name} đã mở khóa Miễn phí giao sáng ${currentCluster.deliveryDays} (${currentCluster.deliveryWindow})`
-                  : `Tuyến ${currentCluster.name}: Còn thiếu ${currentCluster.target - currentCluster.orders} hộ nữa để cả khu vực được Freeship!`}
-              </span>
-              <span className="font-mono text-[#07291B] tabular-nums">
-                {currentCluster.orders}/{currentCluster.target} hộ
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="space-y-0.5">
+                <div className={`font-bold ${clusterUnlocked ? 'text-[#006543]' : 'text-[#E88A24]'}`}>
+                  {clusterUnlocked
+                    ? `✓ Tuyến ${currentCluster.name} đã mở khóa Freeship • Giao ${currentCluster.deliveryDays} (${currentCluster.deliveryWindow})`
+                    : `Tuyến ${currentCluster.name}: Còn thiếu ${currentCluster.target - currentCluster.orders} hộ nữa để mở khóa Freeship toàn tuyến!`}
+                </div>
+                <div className="text-[11px] text-[#594D35]">
+                  Độ phủ phường: <strong className="text-[#07291B]">{currentCluster.district}</strong> • B2B giao toàn TP.HCM
+                </div>
+              </div>
+              <span className="font-mono font-bold text-[#07291B] tabular-nums">
+                {currentCluster.orders}/{currentCluster.target} hộ/tuyến
               </span>
             </div>
             <div className="relative w-full h-2.5 rounded-full bg-[#F5F0E6] overflow-hidden">
