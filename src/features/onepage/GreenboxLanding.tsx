@@ -36,14 +36,14 @@ function fmtVND(n: number) {
 const SERVICE_PILLARS = [
   {
     tag: '01 • Nguồn gốc minh bạch',
-    title: 'Vùng trồng liên kết Đắk Lắk & Củ Chi',
+    title: 'Vùng trồng liên kết Đắk Lắk & Nông trại VietGAP',
     desc: 'Canh tác theo quy trình VietGAP TCVN 11892-1:2017, có nhật ký đồng ruộng và kiểm soát chất lượng trực tiếp từ vườn.',
     image: 'images/farm-diary.jpeg',
   },
   {
     tag: '02 • Chuỗi tươi 24 giờ',
     title: 'Thu hoạch theo đơn, không tồn kệ',
-    desc: 'Chỉ cắt vườn khi khách hàng đã chốt lịch giao. Giữ mát chuỗi lạnh 10–15°C từ nông trang đến sảnh chung cư.',
+    desc: 'Chỉ cắt vườn khi khách hàng đã chốt lịch giao. Giữ mát chuỗi lạnh 10–15°C từ nông trang đến tận tay người dùng.',
     image: 'images/farm-harvest-team.jpeg',
   },
   {
@@ -55,11 +55,11 @@ const SERVICE_PILLARS = [
 ];
 
 const TRACKING_STEPS = [
-  { title: 'Đã tiếp nhận & Chốt đơn', time: 'Trước 12:00 D-2', detail: 'Hệ thống gửi lệnh thu hoạch trực tiếp về vùng trồng.' },
-  { title: 'Thu hoạch củ quả Đắk Lắk', time: '15:30 D-1', detail: 'Kiểm định nhanh tại vườn, đóng thùng mát lên xe lạnh đêm.' },
-  { title: 'Cắt rau xanh Củ Chi & Test nhanh', time: '03:00 sáng D', detail: 'Test nhanh dư lượng BVTV/Nitrat âm tính 100%.' },
-  { title: 'Đóng hộp 3kg & Dán tem QR', time: '04:30 sáng D', detail: 'Kiểm nhiệt kho mát 12.4°C, niêm phong mã lô truy xuất.' },
-  { title: 'Giao tận sảnh chung cư', time: '06:30 sáng D', detail: 'Bàn giao đúng hẹn kèm gói hành ngò ớt tặng miễn phí.' },
+  { title: 'Đã tiếp nhận & Chốt đơn', time: 'Trước 12:00 D-2', detail: 'Hệ thống gửi lệnh thu hoạch trực tiếp về vùng trồng liên kết.' },
+  { title: 'Thu hoạch tại vùng trồng Đắk Lắk', time: '15:30 D-1', detail: 'Kiểm định nhanh tại vườn, đóng thùng mát lên xe lạnh đêm.' },
+  { title: 'Cắt rau ăn liền & Test nhanh BVTV', time: '03:00 sáng D', detail: '100% lô rau xanh test nhanh dư lượng BVTV/Nitrat âm tính.' },
+  { title: 'Đóng hộp tiêu chuẩn & Dán tem QR', time: '04:30 sáng D', detail: 'Kiểm nhiệt kho mát 12.4°C, niêm phong mã lô truy xuất.' },
+  { title: 'Giao tận nơi theo tuyến TP.HCM', time: '06:30 sáng D', detail: 'Bàn giao đúng hẹn kèm gói hành ngò ớt tặng miễn phí.' },
 ];
 
 export function GreenboxLanding() {
@@ -146,7 +146,7 @@ export function GreenboxLanding() {
             </h1>
 
             <p className="text-[#594D35] text-base sm:text-lg leading-relaxed max-w-xl">
-              Dịch vụ cung cấp gói rau củ an toàn định kỳ, kết nối trực tiếp vùng trồng Đắk Lắk & Củ Chi đến từng căn hộ TP.HCM — tươi trọn 24 giờ, minh bạch từng mã lô.
+              Dịch vụ cung cấp gói rau củ an toàn định kỳ theo quy trình VietGAP, kết nối trực tiếp vùng trồng liên kết Đắk Lắk và hệ thống nông trại đạt chuẩn đến từng gia đình hiện đại và đối tác doanh nghiệp tại TP.HCM.
             </p>
 
             <div className="pt-1 flex flex-wrap items-center gap-3.5">
@@ -252,22 +252,22 @@ export function GreenboxLanding() {
           </div>
 
           {/* Brand Promise Strip (Official PPTX Green #006543 + Gold #FFCE49) */}
-          <div className="rounded-3xl bg-[#006543] text-[#F5F0E6] p-6 sm:p-8 grid grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="rounded-3xl bg-[#006543] text-[#F5F0E6] p-6 sm:p-8 grid grid-cols-2 lg:grid-cols-4 gap-6 shadow-gb">
             <div>
-              <div className="font-display font-extrabold text-2xl text-[#FFCE49]">Đắk Lắk & Củ Chi</div>
-              <div className="text-xs text-[#DEEEB5] mt-1">2 vùng trồng liên kết trực tiếp</div>
+              <div className="font-display font-extrabold text-2xl text-[#FFCE49]">Chuẩn VietGAP</div>
+              <div className="text-xs text-[#DEEEB5] mt-1">Vùng trồng Đắk Lắk & đối tác đạt chuẩn</div>
             </div>
             <div>
               <div className="font-display font-extrabold text-2xl text-[#FFCE49]">100% Test nhanh</div>
-              <div className="text-xs text-[#DEEEB5] mt-1">Âm tính BVTV & Nitrat theo lô</div>
+              <div className="text-xs text-[#DEEEB5] mt-1">Âm tính BVTV & Nitrat theo từng lô</div>
             </div>
             <div>
-              <div className="font-display font-extrabold text-2xl text-[#FFCE49]">Freeship cụm</div>
-              <div className="text-xs text-[#DEEEB5] mt-1">Miễn phí giao tận sảnh từ 8 hộ</div>
+              <div className="font-display font-extrabold text-2xl text-[#FFCE49]">Phủ sóng TP.HCM</div>
+              <div className="text-xs text-[#DEEEB5] mt-1">Giao định kỳ B2C & B2B toàn thành phố</div>
             </div>
             <div>
               <div className="font-display font-extrabold text-2xl text-[#FFCE49]">1 Đổi 1 trong 24h</div>
-              <div className="text-xs text-[#DEEEB5] mt-1">Hoàn tiền / bù ngay nếu rau dập</div>
+              <div className="text-xs text-[#DEEEB5] mt-1">Hoàn tiền / bù ngay nếu rau dập héo</div>
             </div>
           </div>
         </div>
@@ -367,7 +367,7 @@ export function GreenboxLanding() {
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#006543]/12 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#112305] mr-1">
-              <MapPin className="w-4 h-4 text-[#006543]" /> Giao tại chung cư:
+              <MapPin className="w-4 h-4 text-[#006543]" /> Khu vực giao hàng:
             </span>
             {clusters.map((c) => {
               const active = c.id === selectedClusterId;
@@ -608,6 +608,36 @@ export function GreenboxLanding() {
                 <strong className="text-[#112305]">Cam kết 1 đổi 1 trong 24h:</strong> Rau dập, héo — chụp 1 ảnh gửi Zalo hoàn tiền ngay.
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* B2B PARTNER BANNER (All-HCM Schools, Restaurants & Corporate)     */}
+      {/* ================================================================= */}
+      <section id="b2b-banner" className="scroll-mt-20 max-w-7xl mx-auto px-5 sm:px-8 pb-16">
+        <div className="rounded-[28px] bg-gradient-to-r from-[#006543] via-[#0A4F34] to-[#0A3D28] p-7 sm:p-10 text-[#F5F0E6] shadow-gb flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 text-[#FFCE49] text-[11px] font-extrabold uppercase tracking-wider">
+              Đối tác B2B • Toàn TP.HCM
+            </div>
+            <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white leading-snug">
+              Cung ứng nông sản định kỳ cho Trường học, Nhà hàng & Bếp ăn Doanh nghiệp
+            </h3>
+            <p className="text-xs sm:text-sm text-[#DEEEB5] leading-relaxed">
+              Giao bếp đúng 05:30 sáng trên toàn TP.HCM • Đầy đủ Hồ sơ Kiểm thực 3 bước (QĐ 1246/QĐ-BYT), hóa đơn VAT & chính sách ổn định giá theo kỳ.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              href="https://zalo.me"
+              target="_blank"
+              rel="noreferrer"
+              className="px-6 py-3.5 rounded-full bg-[#FFCE49] hover:bg-amber-300 text-[#112305] text-xs sm:text-sm font-extrabold shadow-lg transition inline-flex items-center gap-2"
+            >
+              <span>Nhận báo giá B2B qua Zalo</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
           </div>
         </div>
       </section>

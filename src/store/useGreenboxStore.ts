@@ -86,7 +86,7 @@ interface GreenboxState {
 const DEFAULT_PERSISTED = {
   portal: 'b2c' as PortalMode,
   selectedPlanId: 'trial_1w' as SubscriptionPlanId,
-  selectedClusterId: 'skygarden',
+  selectedClusterId: 'q7',
   selectedLeafyIds: ['caingot', 'raumuong', 'xalach'],
   swappedBaseMap: {} as Record<string, string>,
   selectedAddonIds: [] as string[],
