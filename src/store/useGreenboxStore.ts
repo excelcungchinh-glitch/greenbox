@@ -29,10 +29,10 @@ export const CART_ADDONS: AddonItem[] = [
 ];
 
 export const BASE_SWAP_OPTIONS: Record<string, { name: string; image: string }> = {
-  khoailang: { name: 'Cà chua bi chùm', image: 'images/cachua.jpg' },
-  bido: { name: 'Bông cải xanh baby', image: 'images/caithia.jpg' },
-  carot: { name: 'Cải bó xôi tươi', image: 'images/mongtoi.jpg' },
-  bo: { name: 'Xà lách thủy canh', image: 'images/xalach.jpg' },
+  khoailang: { name: 'Ớt chuông ngọt', image: 'images/organica/otchuong.jpg' },
+  carot: { name: 'Bắp cải trắng', image: 'images/organica/bapcai.jpg' },
+  susu: { name: 'Nấm bào ngư tươi', image: 'images/organica/nambaongu.jpg' },
+  dualeo: { name: 'Cà chua bi cherry', image: 'images/organica/cachuabi.jpg' },
 };
 
 interface ToastMessage {
@@ -94,7 +94,7 @@ const DEFAULT_PERSISTED = {
   portal: 'b2c' as PortalMode,
   selectedPlanId: 'trial_1w' as SubscriptionPlanId,
   selectedClusterId: 'q7tanbinh',
-  selectedLeafyIds: ['caingot', 'raumuong', 'xalach'],
+  selectedLeafyIds: ['caibe', 'boxoi', 'romaine'],
   swappedBaseMap: {} as Record<string, string>,
   selectedAddonIds: [] as string[],
   allowSeasonalSub: true,
@@ -123,7 +123,7 @@ export const useGreenboxStore = create<GreenboxState>()(
         if (plan?.line === 'eatclean') {
           set({
             selectedPlanId,
-            selectedLeafyIds: ['xalach', 'bongcaixanh', 'cachuabi'],
+            selectedLeafyIds: ['romaine', 'kale', 'cachuabi'],
           });
         } else {
           set({ selectedPlanId });
@@ -237,7 +237,7 @@ export const useGreenboxStore = create<GreenboxState>()(
         const leafyIds =
           state.selectedLeafyIds.length === 3
             ? state.selectedLeafyIds
-            : ['caingot', 'raumuong', 'xalach'];
+            : ['caibe', 'boxoi', 'romaine'];
         const leafyNames = leafyIds.map(
           (id) => LEAFY_ITEMS_30.find((l) => l.id === id)?.shortName ?? id
         );
@@ -317,8 +317,8 @@ export const useGreenboxStore = create<GreenboxState>()(
       },
     }),
     {
-      name: 'greenbox_v4_districts_store',
-      version: 4,
+      name: 'greenbox_v5_organica_store',
+      version: 5,
       partialize: (state) => ({
         portal: state.portal,
         selectedPlanId: state.selectedPlanId,

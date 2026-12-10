@@ -114,6 +114,7 @@ export function GreenboxLanding() {
   const [selectedOrderId, setSelectedOrderId] = useState<string>(orders[0]?.id ?? 'GB-8841');
   const [labModalOpen, setLabModalOpen] = useState(false);
   const [billingPeriod, setBillingPeriod] = useState<'week' | 'month' | 'quarter'>('month');
+  const [dietFilter, setDietFilter] = useState<'all' | 'family' | 'mom_baby' | 'eatclean'>('all');
   const [isAutoPlayingTrack, setIsAutoPlayingTrack] = useState(false);
   const [countdownSec, setCountdownSec] = useState(3 * 3600 + 28 * 60 + 45);
   const trackTimerRef = useRef<number | null>(null);
@@ -391,23 +392,28 @@ export function GreenboxLanding() {
             </div>
           </div>
 
-          {/* Dark Botanical Promise Strip */}
-          <div className="rounded-3xl bg-gradient-to-r from-[#07291B] via-[#006543] to-[#0A4F34] text-[#F5F0E6] p-6 sm:p-8 grid grid-cols-2 lg:grid-cols-4 gap-6 shadow-gb">
-            <div>
-              <div className="font-display font-extrabold text-2xl text-[#FFCE49]">Chuẩn VietGAP</div>
-              <div className="text-xs text-[#DEEEB5] mt-1">Vùng trồng Đắk Lắk & đối tác đạt chuẩn</div>
+          {/* Cam kết 4 KHÔNG của GreenBox (Inspired by Organica 5 KHÔNG) */}
+          <div className="rounded-3xl bg-gradient-to-r from-[#07291B] via-[#006543] to-[#0A4F34] text-[#F5F0E6] p-6 sm:p-8 shadow-gb space-y-4">
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#FFCE49]">
+              Cam kết 4 KHÔNG của GreenBox • Chuẩn VietGAP TCVN 11892-1:2017
             </div>
-            <div>
-              <div className="font-display font-extrabold text-2xl text-[#FFCE49]">100% Test nhanh</div>
-              <div className="text-xs text-[#DEEEB5] mt-1">Âm tính BVTV & Nitrat theo từng lô</div>
-            </div>
-            <div>
-              <div className="font-display font-extrabold text-2xl text-[#FFCE49]">Phủ sóng TP.HCM</div>
-              <div className="text-xs text-[#DEEEB5] mt-1">Giao định kỳ B2C & B2B toàn thành phố</div>
-            </div>
-            <div>
-              <div className="font-display font-extrabold text-2xl text-[#FFCE49]">1 Đổi 1 trong 24h</div>
-              <div className="text-xs text-[#DEEEB5] mt-1">Hoàn tiền / bù ngay nếu rau dập héo</div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+              <div>
+                <div className="font-display font-extrabold text-xl text-white">Không tồn kệ &gt;24h</div>
+                <div className="text-xs text-[#DEEEB5] mt-1">Thu hoạch theo đơn chốt, tươi nguyên từ vườn</div>
+              </div>
+              <div>
+                <div className="font-display font-extrabold text-xl text-white">Không dư lượng BVTV</div>
+                <div className="text-xs text-[#DEEEB5] mt-1">100% lô test nhanh âm tính & kiểm QUATEST 3</div>
+              </div>
+              <div>
+                <div className="font-display font-extrabold text-xl text-white">Không chất bảo quản</div>
+                <div className="text-xs text-[#DEEEB5] mt-1">Giữ tươi hoàn toàn bằng chuỗi lạnh 10–15°C</div>
+              </div>
+              <div>
+                <div className="font-display font-extrabold text-xl text-white">Không ép gói đi vắng</div>
+                <div className="text-xs text-[#DEEEB5] mt-1">Tạm dừng 1 chạm, bảo lưu 100% sang tuần sau</div>
+              </div>
             </div>
           </div>
         </div>
@@ -625,7 +631,7 @@ export function GreenboxLanding() {
         {/* Product Grids + Interactive 3D Vegetable Crate */}
         <div className="grid lg:grid-cols-12 gap-9 items-start">
           <div className="lg:col-span-8 space-y-10">
-            {/* 4 Củ quả nền (Real Per-Item Swap!) */}
+            {/* 4 Củ quả nền (Real Per-Item Swap + Clean White Studio Photos + VietGAP Badge!) */}
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
                 <h3 className="font-display text-lg font-extrabold text-[#07291B]">
@@ -644,11 +650,11 @@ export function GreenboxLanding() {
                   return (
                     <div
                       key={item.id}
-                      className="group bg-white rounded-2xl p-2.5 border border-[#006543]/10 hover:border-[#006543]/35 hover:shadow-gb transition-all space-y-2.5"
+                      className="group bg-white rounded-2xl p-2.5 border border-[#006543]/12 hover:border-[#006543]/40 hover:shadow-gb transition-all space-y-2.5"
                     >
                       <div
                         onClick={() => setQuickViewItem(item)}
-                        className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F0E6] cursor-pointer"
+                        className="relative aspect-square rounded-xl overflow-hidden bg-white border border-slate-100 cursor-pointer"
                       >
                         <img
                           src={displayImg}
@@ -656,6 +662,9 @@ export function GreenboxLanding() {
                           loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                         />
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#006543]/90 text-white text-[9px] font-extrabold tracking-wide shadow-xs">
+                          VietGAP ✓
+                        </span>
                         <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-[#07291B]/75 backdrop-blur text-white text-[10px] font-semibold">
                           {swappedName ? 'Đã đổi món' : item.shelfLife.replace('Để mát ', '')}
                         </span>
@@ -682,19 +691,49 @@ export function GreenboxLanding() {
               </div>
             </div>
 
-            {/* 3 Rau xanh ăn liền */}
+            {/* 8 Rau xanh ăn liền — Organica-inspired Diet Filter Tabs */}
             <div>
-              <div className="flex items-baseline justify-between mb-4">
-                <h3 className="font-display text-lg font-extrabold text-[#07291B]">
-                  3 món rau xanh ăn liền — Tự chọn đổi món
-                </h3>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="font-display text-lg font-extrabold text-[#07291B]">
+                    3 món rau xanh ăn liền — Tự chọn từ 8 loại rau sạch
+                  </h3>
+                </div>
                 <span className="font-mono text-xs font-extrabold text-[#006543]">
                   {selectedLeafyIds.length}/3 đã chọn
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {LEAFY_ITEMS_30.map((item) => {
+              {/* Diet Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                {[
+                  { id: 'all', label: 'Tất cả (8)' },
+                  { id: 'family', label: 'Cơm gia đình 15p' },
+                  { id: 'mom_baby', label: 'Mẹ & Bé ăn dặm' },
+                  { id: 'eatclean', label: 'Eat-Clean & Gym' },
+                ].map((f) => {
+                  const active = dietFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setDietFilter(f.id as 'all' | 'family' | 'mom_baby' | 'eatclean')}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                        active
+                          ? 'bg-[#006543] text-white shadow-xs'
+                          : 'bg-white text-[#594D35] border border-[#006543]/15 hover:border-[#006543]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {LEAFY_ITEMS_30.filter(
+                  (it) => dietFilter === 'all' || it.tags?.includes(dietFilter)
+                ).map((item) => {
                   const selected = selectedLeafyIds.includes(item.id);
                   return (
                     <div
@@ -702,12 +741,12 @@ export function GreenboxLanding() {
                       className={`group rounded-2xl p-2.5 transition-all bg-white border-2 ${
                         selected
                           ? 'border-[#006543] shadow-gb'
-                          : 'border-transparent hover:border-[#006543]/25'
+                          : 'border-[#006543]/10 hover:border-[#006543]/35'
                       }`}
                     >
                       <div
                         onClick={() => setQuickViewItem(item)}
-                        className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#F5F0E6] cursor-pointer mb-3"
+                        className="relative aspect-square rounded-xl overflow-hidden bg-white border border-slate-100 cursor-pointer mb-2.5"
                       >
                         <img
                           src={item.image}
@@ -715,8 +754,8 @@ export function GreenboxLanding() {
                           loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                         />
-                        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-[#07291B]/75 backdrop-blur text-white text-[10px] font-semibold">
-                          {item.harvestNote}
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#006543]/90 text-white text-[9px] font-extrabold shadow-xs">
+                          Test âm tính
                         </span>
                         {selected && (
                           <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#006543] text-white flex items-center justify-center shadow">
@@ -725,23 +764,30 @@ export function GreenboxLanding() {
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 px-1">
-                        <div className="min-w-0">
-                          <div className="font-bold text-sm text-[#07291B] truncate">
+                      <div className="space-y-2 px-0.5">
+                        <div>
+                          <div className="font-bold text-xs sm:text-sm text-[#07291B] truncate">
                             {item.shortName}
                           </div>
-                          <div className="text-xs text-[#594D35] font-mono">{item.weightLabel}</div>
+                          <div className="flex items-center justify-between text-[11px] text-[#594D35] font-mono">
+                            <span>{item.weightLabel}</span>
+                            {item.retailRefPrice && (
+                              <span className="line-through text-slate-400">
+                                {fmtVND(item.retailRefPrice)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => toggleOrSwapLeafy(item.id)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-bold transition shrink-0 ${
+                          className={`w-full py-1.5 rounded-full text-xs font-bold transition ${
                             selected
                               ? 'bg-[#E2EFDC] text-[#006543]'
                               : 'bg-[#F5F0E6] hover:bg-[#006543] hover:text-white text-[#07291B]'
                           }`}
                         >
-                          {selected ? 'Đã chọn' : 'Chọn'}
+                          {selected ? '✓ Đã chọn' : '+ Chọn'}
                         </button>
                       </div>
                     </div>
@@ -848,7 +894,12 @@ export function GreenboxLanding() {
                 </div>
 
                 <div className="flex items-baseline justify-between pt-3 border-t border-[#006543]/10">
-                  <span className="text-xs text-[#594D35]">Tổng thanh toán</span>
+                  <div>
+                    <span className="text-xs text-[#594D35] block">Tổng thanh toán</span>
+                    <span className="text-[10px] text-[#006543] font-bold">
+                      Mua lẻ tương đương <span className="line-through font-mono">~{fmtVND(currentPlan.boxes * 245000)}</span>
+                    </span>
+                  </div>
                   <span className="font-display font-extrabold text-2xl text-[#006543] tabular-nums">
                     {fmtVND(displayTotal)}
                   </span>
@@ -1126,6 +1177,26 @@ export function GreenboxLanding() {
           ))}
         </div>
       </section>
+
+      {/* FLOATING QUICK SUPPORT (Zalo OA + Hotline — Organica-style conversion boost) */}
+      <div className="no-print hidden sm:flex fixed bottom-6 right-6 z-30 flex-col gap-2.5">
+        <a
+          href="https://zalo.me"
+          target="_blank"
+          rel="noreferrer"
+          title="Chat Zalo OA GreenBox"
+          className="h-11 px-4 rounded-full bg-[#0068FF] hover:bg-blue-600 text-white text-xs font-extrabold shadow-xl flex items-center gap-2 transition hover:-translate-y-0.5"
+        >
+          <span>Zalo Tư vấn</span>
+        </a>
+        <a
+          href="tel:19006868"
+          title="Gọi Hotline 1900 6868"
+          className="h-11 px-4 rounded-full bg-[#006543] hover:bg-[#07291B] text-[#FFCE49] text-xs font-extrabold shadow-xl flex items-center gap-2 transition hover:-translate-y-0.5"
+        >
+          <span>1900 6868</span>
+        </a>
+      </div>
 
       {/* MOBILE STICKY ORDER BAR */}
       <div className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#006543]/15 px-4 py-3 flex items-center justify-between">

@@ -40,6 +40,8 @@ export interface ProduceItem {
   nutritionTip: string;
   cookingIdea: string;
   image: string;
+  retailRefPrice?: number;
+  tags?: ('family' | 'mom_baby' | 'eatclean')[];
 }
 
 export interface ClusterItem {
