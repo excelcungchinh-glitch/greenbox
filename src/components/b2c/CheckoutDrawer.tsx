@@ -31,6 +31,7 @@ import {
 } from '../../data/greenboxData';
 import { CART_ADDONS, useGreenboxStore } from '../../store/useGreenboxStore';
 import { OrderEmailPreviewModal } from '../ui/OrderEmailPreviewModal';
+import { sendOrderConfirmationEmail } from '../../utils/sendOrderEmail';
 import type { B2COrder } from '../../types/greenbox';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -164,6 +165,9 @@ export function CheckoutDrawer() {
 
     setConfirmedOrder(order);
     setStep('success');
+
+    // Gửi Email xác nhận THẬT qua Google Apps Script Web App của GreenBox
+    void sendOrderConfirmationEmail(order);
 
     confetti({
       particleCount: 85,
