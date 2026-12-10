@@ -28,8 +28,9 @@ export interface AddonItem {
 }
 
 export const CART_ADDONS: AddonItem[] = [
-  { id: 'eggs', name: 'Trứng gà ta vườn (10 quả)', price: 38000 },
-  { id: 'tofu', name: 'Đậu hũ non sạch (2 hộp)', price: 16000 },
+  { id: 'mushroom', name: 'Nấm bào ngư tươi VietGAP (300g)', price: 25000 },
+  { id: 'cherry_tomato', name: 'Cà chua bi cherry Đắk Lắk (300g)', price: 28000 },
+  { id: 'herbs_pack', name: 'Combo gia vị tươi (Hành, ngò, gừng, ớt • 250g)', price: 15000 },
 ];
 
 export const BASE_SWAP_OPTIONS: Record<string, { name: string; image: string }> = {
