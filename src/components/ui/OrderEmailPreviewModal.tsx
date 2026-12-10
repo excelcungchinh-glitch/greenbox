@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   CheckCircle2,
   Clock,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { B2COrder } from '../../types/greenbox';
+import { buildOrderTrackingUrl } from '../../utils/sendOrderEmail';
 
 interface Props {
   order: B2COrder | null;
@@ -199,6 +201,27 @@ export function OrderEmailPreviewModal({ order, onClose, onGoToTracking }: Props
                   <span>
                     Cam kết <strong>1 đổi 1 trong 24 giờ</strong> nếu rau bị dập hoặc thiếu định lượng. Kiểm hàng tươi ngon trước khi nhận.
                   </span>
+                </div>
+
+                {/* QR Info Block under Email */}
+                <div className="p-4 rounded-2xl bg-[#FAF8F4] border-2 border-[#006543] flex items-center gap-4">
+                  <div className="p-2 rounded-xl bg-white shadow-xs shrink-0">
+                    <QRCodeSVG value={buildOrderTrackingUrl(order)} size={96} fgColor="#006543" />
+                  </div>
+                  <div className="text-xs space-y-1">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#E88A24]">
+                      Mã QR thông tin & Truy xuất
+                    </div>
+                    <div className="font-display font-extrabold text-sm text-[#07291B]">
+                      Quét QR xem hành trình đơn #{order.id}
+                    </div>
+                    <div className="text-[11px] text-[#594D35]">
+                      Mã lô QC: <strong className="font-mono text-[#006543]">{order.lotCode}</strong> • VietGAP TCVN 11892-1:2017
+                    </div>
+                    <div className="text-[11px] text-[#594D35]">
+                      Hotline: <strong>1900 6868</strong> • Zalo OA GreenBox
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

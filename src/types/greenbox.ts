@@ -1,4 +1,4 @@
-export type ActiveTab = 'about' | 'shop' | 'tracking';
+export type ActiveTab = 'about' | 'shop' | 'garden' | 'tracking';
 
 export type PortalMode = 'b2c' | 'member' | 'trace' | 'b2b' | 'ops';
 
@@ -9,7 +9,26 @@ export type SubscriptionPlanId =
   | 'family_quarter'
   | 'eatclean_week'
   | 'eatclean_month'
-  | 'eatclean_quarter';
+  | 'eatclean_quarter'
+  | 'readytocook_week'
+  | 'readytocook_month'
+  | 'readytocook_quarter';
+
+export interface FamilyGardenPackage {
+  id: 'garden_mini' | 'garden_family' | 'garden_premium';
+  name: string;
+  badge?: string;
+  areaLabel: string;
+  durationLabel: string;
+  priceTotal: number;
+  targetYieldLabel: string;
+  deliveriesCount: string;
+  avgPerDelivery: string;
+  frequencyLabel: string;
+  trackingFeature: string;
+  maxCropChoices: number;
+  highlightNote: string;
+}
 
 export interface PlanBaseSpec {
   itemId: string;
@@ -19,7 +38,7 @@ export interface PlanBaseSpec {
 
 export interface SubscriptionPlan {
   id: SubscriptionPlanId;
-  line: 'trial' | 'family' | 'eatclean';
+  line: 'trial' | 'family' | 'eatclean' | 'readytocook';
   period: 'trial' | 'week' | 'month' | 'quarter';
   name: string;
   shortName: string;

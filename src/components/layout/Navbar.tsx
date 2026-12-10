@@ -7,6 +7,7 @@ import {
   Menu,
   PackageSearch,
   ShoppingBag,
+  Sprout,
   Store,
   X,
 } from 'lucide-react';
@@ -14,10 +15,11 @@ import { SUBSCRIPTION_PLANS } from '../../data/greenboxData';
 import { CART_ADDONS, useGreenboxStore } from '../../store/useGreenboxStore';
 import type { ActiveTab } from '../../types/greenbox';
 
-const TAB_ITEMS: { id: ActiveTab; label: string; sub: string; icon: typeof Leaf }[] = [
+const TAB_ITEMS: { id: ActiveTab; label: string; sub: string; icon: typeof Leaf; highlight?: boolean }[] = [
   { id: 'about', label: 'Về GreenBox', sub: 'Dịch vụ • Cam kết • Năng lực', icon: Leaf },
-  { id: 'shop', label: 'Đặt hộp rau', sub: 'Danh mục & Tùy chỉnh', icon: Store },
-  { id: 'tracking', label: 'Tra cứu đơn hàng', sub: 'Lộ trình Đắk Lắk → HCM', icon: PackageSearch },
+  { id: 'shop', label: 'Đặt hộp rau', sub: '4 Gói hộp & Tùy chỉnh', icon: Store },
+  { id: 'garden', label: 'Vườn rau gia đình', sub: 'Bạn chọn rau – GreenBox trồng', icon: Sprout, highlight: true },
+  { id: 'tracking', label: 'Tra cứu đơn', sub: 'Lộ trình Đắk Lắk → HCM', icon: PackageSearch },
 ];
 
 function fmtVND(n: number) {
@@ -67,10 +69,10 @@ export function Navbar() {
       }`}
     >
       <div
-        className={`max-w-7xl mx-auto transition-all duration-300 flex items-center justify-between gap-3 ${
+        className={`max-w-7xl mx-auto transition-all duration-300 flex items-center justify-between gap-2.5 ${
           scrolled
             ? 'px-4 sm:px-6 py-2 rounded-full bg-white/92 backdrop-blur-xl shadow-xl shadow-[#07291B]/8 border border-[#006543]/12'
-            : 'px-5 sm:px-8 py-3'
+            : 'px-4 sm:px-8 py-3'
         }`}
       >
         {/* Official Logo */}
@@ -93,7 +95,7 @@ export function Navbar() {
           </div>
         </button>
 
-        {/* Desktop 3-Tab Switcher */}
+        {/* Desktop 4-Tab Switcher (with highlighted 'Vườn rau gia đình') */}
         <nav className="hidden lg:flex items-center gap-1 bg-[#F5F0E6]/90 p-1 rounded-full border border-[#006543]/12">
           {TAB_ITEMS.map((item) => {
             const active = activeTab === item.id;
@@ -102,8 +104,12 @@ export function Navbar() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative px-4 py-2 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${
-                  active ? 'text-white' : 'text-[#07291B]/75 hover:text-[#006543]'
+                className={`relative px-3.5 py-2 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${
+                  active
+                    ? 'text-white'
+                    : item.highlight
+                    ? 'text-[#006543] bg-[#FFCE49]/35 hover:bg-[#FFCE49]/60'
+                    : 'text-[#07291B]/75 hover:text-[#006543]'
                 }`}
               >
                 {active && (
@@ -115,6 +121,11 @@ export function Navbar() {
                 )}
                 <Icon className="w-3.5 h-3.5 relative z-10" />
                 <span className="relative z-10">{item.label}</span>
+                {item.highlight && !active && (
+                  <span className="relative z-10 px-1.5 py-0.5 rounded-full bg-[#E88A24] text-white text-[9px] font-extrabold leading-none">
+                    MỚI
+                  </span>
+                )}
                 {item.id === 'tracking' && myOrdersCount > 0 && (
                   <span
                     className={`relative z-10 px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold ${
@@ -136,7 +147,7 @@ export function Navbar() {
               <span className="w-6 h-6 rounded-full bg-[#006543] text-white font-bold text-[11px] flex items-center justify-center uppercase">
                 {userEmail[0]}
               </span>
-              <span className="max-w-[130px] truncate font-bold text-[#07291B]" title={userEmail}>
+              <span className="max-w-[110px] truncate font-bold text-[#07291B]" title={userEmail}>
                 {userEmail.split('@')[0]}
               </span>
               <button
@@ -150,10 +161,10 @@ export function Navbar() {
           ) : (
             <button
               onClick={() => setLoginModalOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#E2EFDC] border border-[#006543]/20 text-[#006543] text-xs font-bold transition"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-[#E2EFDC] border border-[#006543]/20 text-[#006543] text-xs font-bold transition"
             >
               <Mail className="w-3.5 h-3.5" />
-              <span>Đăng nhập Gmail</span>
+              <span>Gmail</span>
             </button>
           )}
 
@@ -163,7 +174,7 @@ export function Navbar() {
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 22 }}
             onClick={() => setCartOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-[#006543] hover:bg-[#07291B] text-white text-xs font-bold shadow-gb transition"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#006543] hover:bg-[#07291B] text-white text-xs font-bold shadow-gb transition"
           >
             <ShoppingBag className="w-3.5 h-3.5 text-[#FFCE49]" />
             <span className="hidden sm:inline font-mono tabular-nums">{fmtVND(totalPrice)}</span>
@@ -203,13 +214,22 @@ export function Navbar() {
                   className={`px-4 py-3 rounded-xl text-left flex items-center justify-between transition ${
                     activeTab === item.id
                       ? 'bg-[#E2EFDC] text-[#006543]'
+                      : item.highlight
+                      ? 'bg-[#FFCE49]/25 text-[#07291B]'
                       : 'text-[#07291B] hover:bg-[#F5F0E6]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-4 h-4 text-[#006543]" />
                     <div>
-                      <div className="text-sm font-bold">{item.label}</div>
+                      <div className="text-sm font-bold flex items-center gap-1.5">
+                        {item.label}
+                        {item.highlight && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[#E88A24] text-white text-[9px] font-extrabold">
+                            MỚI
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] opacity-75">{item.sub}</div>
                     </div>
                   </div>

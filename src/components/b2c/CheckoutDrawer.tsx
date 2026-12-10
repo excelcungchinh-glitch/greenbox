@@ -411,7 +411,7 @@ export function CheckoutDrawer() {
                         {subtotal < FREESHIP_THRESHOLD && (
                           <div className="px-3 py-2 rounded-xl bg-[#FFCE49]/25 text-[11px] text-[#72371E] font-semibold flex items-center gap-1.5">
                             <Truck className="w-3.5 h-3.5 shrink-0 text-[#E88A24]" />
-                            Đơn từ 150.000đ được <strong>Freeship 0đ</strong> (hiện tại phí ship đồng giá 15.000đ).
+                            Đơn trên 500.000đ được <strong>Freeship 0đ</strong> (dưới 500k đồng giá 15.000đ ship).
                           </div>
                         )}
                       </div>

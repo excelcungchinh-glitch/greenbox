@@ -111,6 +111,21 @@ interface GreenboxState {
     paymentMethod: 'vietqr' | 'cod';
     referralCode?: string;
   }) => { order: B2COrder; justUnlockedCluster: boolean };
+  placeGardenOrder: (payload: {
+    packageId: 'garden_mini' | 'garden_family' | 'garden_premium';
+    packageName: string;
+    areaLabel: string;
+    targetYieldLabel: string;
+    priceTotal: number;
+    selectedCrops: string[];
+    customerName: string;
+    customerEmail: string;
+    phone: string;
+    district: string;
+    ward: string;
+    streetAddress: string;
+    paymentMethod: 'vietqr' | 'cod';
+  }) => B2COrder;
   addB2BLead: (lead: Omit<B2BLead, 'id' | 'createdAt'>) => void;
   setGHourState: (active: boolean, step: number) => void;
   pushToast: (text: string, type?: ToastMessage['type']) => void;
@@ -173,9 +188,7 @@ export const useGreenboxStore = create<GreenboxState>()(
         const plan = SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlanId) ?? SUBSCRIPTION_PLANS[0];
         const cur = get().selectedLeafyIds;
         let nextLeafy = cur;
-        if (cur.length !== plan.leafyCount) {
-          nextLeafy = plan.defaultLeafyIds;
-        } else if (plan.line === 'eatclean') {
+        if (cur.length !== plan.leafyCount || plan.line === 'eatclean' || plan.line === 'readytocook') {
           nextLeafy = plan.defaultLeafyIds;
         }
         set({
@@ -415,6 +428,77 @@ export const useGreenboxStore = create<GreenboxState>()(
         return { order: newOrder, justUnlockedCluster: false };
       },
 
+      placeGardenOrder: ({
+        packageName,
+        areaLabel,
+        targetYieldLabel,
+        priceTotal,
+        selectedCrops,
+        customerName,
+        customerEmail,
+        phone,
+        district,
+        ward,
+        streetAddress,
+        paymentMethod,
+      }) => {
+        const state = get();
+        const cleanEmail = customerEmail.trim().toLowerCase();
+        const shippingFee = priceTotal >= FREESHIP_THRESHOLD ? 0 : 15000;
+        const totalAmount = priceTotal + shippingFee;
+        const nowLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' hôm nay';
+        const orderId = `GB-${state.nextOrderSeq}`;
+        const fullAddress = `${streetAddress.trim()}, ${ward}, ${district}`;
+
+        const newOrder: B2COrder = {
+          id: orderId,
+          customerName: customerName.trim() || cleanEmail.split('@')[0],
+          customerEmail: cleanEmail,
+          phone: phone.trim(),
+          district,
+          ward,
+          streetAddress: streetAddress.trim(),
+          apartment: fullAddress,
+          deliveryWindow: 'Giao định kỳ theo thu hoạch luống',
+          clusterId: state.selectedDistrictId,
+          clusterName: district,
+          planId: 'family_quarter',
+          planName: `Vườn rau gia đình — ${packageName} (${areaLabel} • 3 tháng)`,
+          weightLabel: `Mục tiêu ${targetYieldLabel}`,
+          subtotal: priceTotal,
+          shippingFee,
+          totalAmount,
+          discountAmount: 0,
+          paymentMethod,
+          baseItemsSummary: [
+            { name: `Luống rau riêng ${areaLabel} tại Đắk Lắk`, weightLabel: '3 tháng' },
+            { name: 'Nhật ký & ảnh canh tác định kỳ', weightLabel: 'Miễn phí' },
+          ],
+          leafyIds: [],
+          leafyNames: selectedCrops,
+          leafyItemsSummary: selectedCrops.map((crop) => ({
+            name: `Giống gieo: ${crop}`,
+            weightLabel: 'Theo mùa vụ',
+          })),
+          addonsSummary: [],
+          allowSeasonalSub: true,
+          createdAt: nowLabel,
+          emailSentAt: nowLabel,
+          lotCode: `GB-GD-${state.nextOrderSeq}`,
+          status: ORDER_TRACKING_STAGES[0].title,
+          trackingStep: 0,
+        };
+
+        set({
+          userEmail: cleanEmail,
+          orders: [newOrder, ...state.orders],
+          selectedOrderId: newOrder.id,
+          nextOrderSeq: state.nextOrderSeq + 1,
+        });
+
+        return newOrder;
+      },
+
       addB2BLead: (lead) => {
         const newLead: B2BLead = {
           ...lead,
@@ -454,8 +538,8 @@ export const useGreenboxStore = create<GreenboxState>()(
       },
     }),
     {
-      name: 'greenbox_v6_commerce_store',
-      version: 6,
+      name: 'greenbox_v7_garden_store',
+      version: 7,
       partialize: (state) => ({
         activeTab: state.activeTab,
         portal: state.portal,

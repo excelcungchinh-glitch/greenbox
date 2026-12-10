@@ -303,6 +303,28 @@ export function buildPremiumEmailHtml(order: B2COrder, trackingUrl: string): str
         </td>
       </tr>
 
+      <!-- QR Passport & Quick Tracking Block -->
+      <tr>
+        <td style="padding:0 28px 22px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF8F4;border:1.5px solid #006543;border-radius:16px;">
+            <tr>
+              <td width="132" align="center" style="padding:16px 12px 16px 18px;vertical-align:middle;">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&color=006543&bgcolor=FFFFFF&data=${encodeURIComponent(trackingUrl)}" width="116" height="116" alt="QR Tra cứu đơn #${escapeHtml(order.id)}" style="display:block;border-radius:10px;border:4px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.08);" />
+              </td>
+              <td style="padding:16px 18px 16px 8px;vertical-align:middle;">
+                <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#E88A24;text-transform:uppercase;">Mã QR Thông Tin &amp; Truy Xuất</div>
+                <div style="font-size:15px;font-weight:800;color:#07291B;margin:4px 0 6px;">Quét QR xem hành trình đơn #${escapeHtml(order.id)}</div>
+                <div style="font-size:12px;color:#594D35;line-height:1.55;">
+                  • <strong>Mã lô kiểm định:</strong> <span style="font-family:monospace;color:#006543;font-weight:700;">${escapeHtml(order.lotCode)}</span><br/>
+                  • <strong>Tiêu chuẩn:</strong> VietGAP TCVN 11892-1:2017 (QUATEST 3)<br/>
+                  • <strong>Hỗ trợ nhanh:</strong> Hotline 1900 6868 • Zalo OA GreenBox
+                </div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
       <!-- Footer -->
       <tr>
         <td style="background:#F5F0E6;padding:18px 28px;text-align:center;border-top:1px solid #e6ece4;">

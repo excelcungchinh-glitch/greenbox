@@ -26,7 +26,6 @@ import {
   Sparkles,
   Star,
   ThermometerSnowflake,
-  Truck,
   X,
 } from 'lucide-react';
 import {
@@ -48,6 +47,7 @@ import {
 import { ProduceQuickViewModal } from '../../components/ui/ProduceQuickViewModal';
 import { OrderEmailPreviewModal } from '../../components/ui/OrderEmailPreviewModal';
 import { Tilt3DCard } from '../../components/ui/Tilt3DCard';
+import { FamilyGardenTab } from '../garden/FamilyGardenTab';
 import type { B2COrder, ProduceItem, SubscriptionPlanId } from '../../types/greenbox';
 
 function fmtVND(n: number) {
@@ -167,7 +167,7 @@ export function GreenboxLanding() {
     : [];
   const primaryLot = LOT_PASSPORTS[0];
 
-  const handleSelectLine = (line: 'trial' | 'family' | 'eatclean') => {
+  const handleSelectLine = (line: 'trial' | 'family' | 'eatclean' | 'readytocook') => {
     if (line === 'trial') {
       setPlan('trial_1w');
       return;
@@ -178,7 +178,11 @@ export function GreenboxLanding() {
 
   const handleSelectPeriod = (period: 'week' | 'month' | 'quarter') => {
     setBillingPeriod(period);
-    if (currentPlan.line === 'family' || currentPlan.line === 'eatclean') {
+    if (
+      currentPlan.line === 'family' ||
+      currentPlan.line === 'eatclean' ||
+      currentPlan.line === 'readytocook'
+    ) {
       setPlan(`${currentPlan.line}_${period}` as SubscriptionPlanId);
     } else {
       setPlan(`family_${period}` as SubscriptionPlanId);
@@ -210,6 +214,9 @@ export function GreenboxLanding() {
   const eatcleanActivePlan =
     SUBSCRIPTION_PLANS.find((p) => p.line === 'eatclean' && p.period === billingPeriod) ??
     SUBSCRIPTION_PLANS[4];
+  const readyToCookActivePlan =
+    SUBSCRIPTION_PLANS.find((p) => p.line === 'readytocook' && p.period === billingPeriod) ??
+    SUBSCRIPTION_PLANS[7];
 
   return (
     <div id="top" className="relative">
@@ -252,24 +259,24 @@ export function GreenboxLanding() {
                   </h1>
 
                   <p className="text-base sm:text-lg text-[#594D35] leading-relaxed max-w-xl">
-                    Dịch vụ cung cấp gói rau củ an toàn định kỳ theo quy trình VietGAP, kết nối trực tiếp vùng trồng Đắk Lắk và nông trại đối tác đến hộ gia đình & bếp ăn doanh nghiệp tại TP.HCM —{' '}
-                    <strong className="text-[#006543]">chỉ từ 119.000đ/hộp</strong>, kiểm hàng tươi ngon mới thanh toán.
+                    Dịch vụ cung cấp gói rau củ an toàn định kỳ theo quy trình VietGAP, kết nối trực tiếp vùng trồng Đắk Lắk và nông trại đối tác đến hộ gia đình &amp; bếp ăn doanh nghiệp tại TP.HCM —{' '}
+                    <strong className="text-[#006543]">Freeship đơn trên 500.000đ</strong>, kiểm hàng tươi ngon mới thanh toán.
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <button
                       onClick={() => setActiveTab('shop')}
-                      className="px-7 py-4 rounded-full bg-[#006543] hover:bg-[#07291B] text-white font-bold text-sm shadow-gb transition inline-flex items-center gap-2"
+                      className="px-6 py-3.5 rounded-full bg-[#006543] hover:bg-[#07291B] text-white font-bold text-sm shadow-gb transition inline-flex items-center gap-2"
                     >
-                      <span>Xem danh mục & Đặt hộp rau</span>
+                      <span>Đặt hộp rau ngay</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => setActiveTab('tracking')}
-                      className="px-6 py-4 rounded-full bg-white hover:bg-[#E2EFDC] text-[#006543] border border-[#006543]/20 font-bold text-sm transition inline-flex items-center gap-2"
+                      onClick={() => setActiveTab('garden')}
+                      className="px-6 py-3.5 rounded-full bg-[#FFCE49] hover:bg-[#E88A24] text-[#07291B] font-extrabold text-sm shadow-sm transition inline-flex items-center gap-2"
                     >
-                      <Truck className="w-4 h-4" />
-                      <span>Tra cứu hành trình đơn</span>
+                      <Sparkles className="w-4 h-4" />
+                      <span>Vườn rau gia đình</span>
                     </button>
                   </div>
 
@@ -307,10 +314,10 @@ export function GreenboxLanding() {
                             Giá sát thị trường VietGAP
                           </div>
                           <div className="font-display font-extrabold text-xl text-[#07291B]">
-                            Chỉ từ 47.000đ – 59.000đ / kg
+                            Chỉ từ 154.000đ / hộp
                           </div>
                           <div className="text-[11px] text-[#594D35]">
-                            Freeship đơn từ 150k • Tặng gói hành ngò ớt
+                            Freeship đơn &gt; 500k • Dưới 500k đồng giá 15k ship
                           </div>
                         </div>
                         <div className="px-3.5 py-2 rounded-2xl bg-[#006543] text-white text-xs font-bold flex items-center gap-1.5 shadow-lg">
@@ -418,7 +425,7 @@ export function GreenboxLanding() {
                       Phủ sóng 10+ Quận/TP & Giao tận cửa theo Phường/Xã
                     </h3>
                     <p className="text-sm text-[#594D35] mt-2">
-                      Khách hàng chọn trực tiếp Quận/Huyện và Phường/Xã khi đặt hàng. Miễn phí giao hàng cho mọi đơn từ 150.000đ trở lên.
+                      Khách hàng chọn trực tiếp Quận/Huyện và Phường/Xã khi đặt hàng. Miễn phí giao hàng cho mọi đơn trên 500.000đ (dưới 500k đồng giá 15.000đ ship).
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -546,7 +553,7 @@ export function GreenboxLanding() {
                     ))}
                   </select>
                   <span className="px-2.5 py-1 rounded-full bg-[#E2EFDC] text-[#006543] font-bold text-[11px]">
-                    {currentDistrict.deliveryDays} • Freeship ≥ 150k
+                    {currentDistrict.deliveryDays} • Freeship &gt; 500k
                   </span>
                 </div>
               </div>
@@ -559,16 +566,16 @@ export function GreenboxLanding() {
                       Bước 1 • Chọn gói hộp phù hợp
                     </span>
                     <h2 className="font-display font-extrabold text-xl text-[#07291B]">
-                      3 Gói rau VietGAP tiêu chuẩn
+                      4 Gói rau VietGAP tiêu chuẩn
                     </h2>
                   </div>
 
-                  {/* Billing Period Switcher for Family & Eat-Clean */}
+                  {/* Billing Period Switcher for Family, Eat-Clean & Ready-To-Cook */}
                   <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#F5F0E6] border border-[#006543]/12 text-xs">
                     {[
                       { id: 'week', label: 'Theo Tuần' },
-                      { id: 'month', label: 'Theo Tháng (-5%)' },
-                      { id: 'quarter', label: 'Theo Quý (-10%)' },
+                      { id: 'month', label: 'Theo Tháng (4 hộp)' },
+                      { id: 'quarter', label: 'Theo Quý (12 hộp)' },
                     ].map((p) => (
                       <button
                         key={p.id}
@@ -586,8 +593,8 @@ export function GreenboxLanding() {
                   </div>
                 </div>
 
-                {/* 3 Plan Cards */}
-                <div className="grid md:grid-cols-3 gap-4">
+                {/* 4 Plan Cards */}
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                   {/* Card 1: Trial */}
                   {(() => {
                     const trial = SUBSCRIPTION_PLANS[0];
@@ -596,7 +603,7 @@ export function GreenboxLanding() {
                       <button
                         type="button"
                         onClick={() => handleSelectLine('trial')}
-                        className={`text-left p-5 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 ${
+                        className={`text-left p-4 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 ${
                           active
                             ? 'border-[#006543] bg-[#E2EFDC]/45 shadow-md'
                             : 'border-[#006543]/12 bg-[#F5F0E6]/40 hover:border-[#006543]/40'
@@ -604,27 +611,27 @@ export function GreenboxLanding() {
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="px-2.5 py-0.5 rounded-full bg-white text-[#72371E] text-[10px] font-extrabold border border-[#006543]/15">
+                            <span className="px-2 py-0.5 rounded-full bg-white text-[#72371E] text-[10px] font-extrabold border border-[#006543]/15">
                               {trial.weightLabel} • 5 món
                             </span>
-                            {active && <CheckCircle2 className="w-5 h-5 text-[#006543]" />}
+                            {active && <CheckCircle2 className="w-4 h-4 text-[#006543]" />}
                           </div>
-                          <div className="font-display font-extrabold text-lg text-[#07291B]">
-                            {trial.name}
+                          <div className="font-display font-extrabold text-base text-[#07291B]">
+                            Hộp Dùng Thử Cá Nhân
                           </div>
-                          <div className="text-xs text-[#594D35]">{trial.mealsEstimate}</div>
+                          <div className="text-[11px] text-[#594D35]">{trial.mealsEstimate}</div>
                         </div>
                         <div className="pt-2 border-t border-[#006543]/10">
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-display font-extrabold text-2xl text-[#006543] font-mono">
+                          <div className="flex items-baseline gap-1.5 flex-wrap">
+                            <span className="font-display font-extrabold text-xl text-[#006543] font-mono">
                               {fmtVND(trial.pricePerBox)}
                             </span>
-                            <span className="text-xs text-slate-400 line-through font-mono">
+                            <span className="text-[11px] text-slate-400 line-through font-mono">
                               {fmtVND(trial.retailRefTotal)}
                             </span>
                           </div>
-                          <div className="text-[11px] font-semibold text-[#594D35] mt-0.5">
-                            3 củ quả nền (1,3kg) + 2 rau lá (700g)
+                          <div className="text-[10px] font-semibold text-[#594D35] mt-0.5">
+                            Giao 1 lần • 3 củ quả + 2 rau lá
                           </div>
                         </div>
                       </button>
@@ -638,7 +645,7 @@ export function GreenboxLanding() {
                       <button
                         type="button"
                         onClick={() => handleSelectLine('family')}
-                        className={`text-left p-5 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 relative ${
+                        className={`text-left p-4 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 ${
                           active
                             ? 'border-[#006543] bg-[#E2EFDC]/45 shadow-md'
                             : 'border-[#006543]/12 bg-[#F5F0E6]/40 hover:border-[#006543]/40'
@@ -646,42 +653,42 @@ export function GreenboxLanding() {
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#FFCE49] text-[#07291B] text-[10px] font-extrabold">
-                              Bestseller • {familyActivePlan.weightLabel} • 7 món
+                            <span className="px-2 py-0.5 rounded-full bg-[#FFCE49] text-[#07291B] text-[10px] font-extrabold">
+                              Bestseller • {familyActivePlan.weightLabel}
                             </span>
-                            {active && <CheckCircle2 className="w-5 h-5 text-[#006543]" />}
+                            {active && <CheckCircle2 className="w-4 h-4 text-[#006543]" />}
                           </div>
-                          <div className="font-display font-extrabold text-lg text-[#07291B]">
+                          <div className="font-display font-extrabold text-base text-[#07291B]">
                             Hộp Gia đình trẻ
                           </div>
-                          <div className="text-xs text-[#594D35]">{familyActivePlan.mealsEstimate}</div>
+                          <div className="text-[11px] text-[#594D35]">{familyActivePlan.mealsEstimate}</div>
                         </div>
                         <div className="pt-2 border-t border-[#006543]/10">
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-display font-extrabold text-2xl text-[#006543] font-mono">
+                          <div className="flex items-baseline gap-1.5 flex-wrap">
+                            <span className="font-display font-extrabold text-xl text-[#006543] font-mono">
                               {fmtVND(familyActivePlan.pricePerBox)}
                             </span>
-                            <span className="text-xs text-[#594D35] font-semibold">/ hộp</span>
-                            <span className="text-xs text-slate-400 line-through font-mono">
+                            <span className="text-[10px] text-[#594D35] font-semibold">/hộp</span>
+                            <span className="text-[11px] text-slate-400 line-through font-mono">
                               {fmtVND(familyActivePlan.retailRefTotal)}
                             </span>
                           </div>
-                          <div className="text-[11px] font-semibold text-[#006543] mt-0.5">
-                            {familyActivePlan.frequency} • Tổng {fmtVND(familyActivePlan.priceTotal)}
+                          <div className="text-[10px] font-semibold text-[#006543] mt-0.5">
+                            Gói {familyActivePlan.shortPeriod}: {fmtVND(familyActivePlan.priceTotal)}
                           </div>
                         </div>
                       </button>
                     );
                   })()}
 
-                  {/* Card 3: Eat-Clean */}
+                  {/* Card 3: Eat-Clean & Gym */}
                   {(() => {
                     const active = currentPlan.line === 'eatclean';
                     return (
                       <button
                         type="button"
                         onClick={() => handleSelectLine('eatclean')}
-                        className={`text-left p-5 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 ${
+                        className={`text-left p-4 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 ${
                           active
                             ? 'border-[#006543] bg-[#E2EFDC]/45 shadow-md'
                             : 'border-[#006543]/12 bg-[#F5F0E6]/40 hover:border-[#006543]/40'
@@ -689,28 +696,71 @@ export function GreenboxLanding() {
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="px-2.5 py-0.5 rounded-full bg-white text-[#006543] text-[10px] font-extrabold border border-[#006543]/20">
-                              {eatcleanActivePlan.weightLabel} • 7 món giàu xơ
+                            <span className="px-2 py-0.5 rounded-full bg-white text-[#006543] text-[10px] font-extrabold border border-[#006543]/20">
+                              {eatcleanActivePlan.weightLabel} • Giàu xơ
                             </span>
-                            {active && <CheckCircle2 className="w-5 h-5 text-[#006543]" />}
+                            {active && <CheckCircle2 className="w-4 h-4 text-[#006543]" />}
                           </div>
-                          <div className="font-display font-extrabold text-lg text-[#07291B]">
-                            Hộp Eat-Clean & Gym
+                          <div className="font-display font-extrabold text-base text-[#07291B]">
+                            EAT-CLEAN &amp; GYM
                           </div>
-                          <div className="text-xs text-[#594D35]">{eatcleanActivePlan.mealsEstimate}</div>
+                          <div className="text-[11px] text-[#594D35]">{eatcleanActivePlan.mealsEstimate}</div>
                         </div>
                         <div className="pt-2 border-t border-[#006543]/10">
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-display font-extrabold text-2xl text-[#006543] font-mono">
+                          <div className="flex items-baseline gap-1.5 flex-wrap">
+                            <span className="font-display font-extrabold text-xl text-[#006543] font-mono">
                               {fmtVND(eatcleanActivePlan.pricePerBox)}
                             </span>
-                            <span className="text-xs text-[#594D35] font-semibold">/ hộp</span>
-                            <span className="text-xs text-slate-400 line-through font-mono">
+                            <span className="text-[10px] text-[#594D35] font-semibold">/hộp</span>
+                            <span className="text-[11px] text-slate-400 line-through font-mono">
                               {fmtVND(eatcleanActivePlan.retailRefTotal)}
                             </span>
                           </div>
-                          <div className="text-[11px] font-semibold text-[#006543] mt-0.5">
-                            {eatcleanActivePlan.frequency} • Tổng {fmtVND(eatcleanActivePlan.priceTotal)}
+                          <div className="text-[10px] font-semibold text-[#006543] mt-0.5">
+                            Gói {eatcleanActivePlan.shortPeriod}: {fmtVND(eatcleanActivePlan.priceTotal)}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })()}
+
+                  {/* Card 4: READY-TO-COOK */}
+                  {(() => {
+                    const active = currentPlan.line === 'readytocook';
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLine('readytocook')}
+                        className={`text-left p-4 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 ${
+                          active
+                            ? 'border-[#006543] bg-[#E2EFDC]/45 shadow-md'
+                            : 'border-[#006543]/12 bg-[#F5F0E6]/40 hover:border-[#006543]/40'
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2 py-0.5 rounded-full bg-[#E88A24]/15 text-[#72371E] text-[10px] font-extrabold">
+                              Sơ chế sẵn • {readyToCookActivePlan.weightLabel}
+                            </span>
+                            {active && <CheckCircle2 className="w-4 h-4 text-[#006543]" />}
+                          </div>
+                          <div className="font-display font-extrabold text-base text-[#07291B]">
+                            READY-TO-COOK
+                          </div>
+                          <div className="text-[11px] text-[#594D35]">{readyToCookActivePlan.mealsEstimate}</div>
+                        </div>
+                        <div className="pt-2 border-t border-[#006543]/10">
+                          <div className="flex items-baseline gap-1.5 flex-wrap">
+                            <span className="font-display font-extrabold text-xl text-[#006543] font-mono">
+                              {fmtVND(readyToCookActivePlan.pricePerBox)}
+                            </span>
+                            <span className="text-[10px] text-[#594D35] font-semibold">/hộp</span>
+                            <span className="text-[11px] text-slate-400 line-through font-mono">
+                              {fmtVND(readyToCookActivePlan.retailRefTotal)}
+                            </span>
+                          </div>
+                          <div className="text-[10px] font-semibold text-[#006543] mt-0.5">
+                            Gói {readyToCookActivePlan.shortPeriod}: {fmtVND(readyToCookActivePlan.priceTotal)}
                           </div>
                         </div>
                       </button>
@@ -981,7 +1031,7 @@ export function GreenboxLanding() {
                       <div className="text-[11px] font-bold text-[#006543]">
                         {totalPrice >= FREESHIP_THRESHOLD
                           ? '✓ Miễn phí giao hàng tận cửa tại ' + currentDistrict.name
-                          : '+15.000đ phí giao hàng (Freeship đơn từ 150k)'}
+                          : '+15.000đ phí ship đồng giá (Freeship đơn > 500k)'}
                       </div>
                     </div>
 
@@ -1029,7 +1079,12 @@ export function GreenboxLanding() {
         )}
 
         {/* ================================================================
-            TAB 3: TRA CỨU ĐƠN HÀNG (ORDER TRACKING THỰC TẾ 6 CHẶNG ĐẮK LẮK -> HCM)
+            TAB 3: VƯỜN RAU GIA ĐÌNH ("BẠN CHỌN RAU – GREENBOX TRỒNG")
+        ================================================================ */}
+        {activeTab === 'garden' && <FamilyGardenTab />}
+
+        {/* ================================================================
+            TAB 4: TRA CỨU ĐƠN HÀNG (ORDER TRACKING THỰC TẾ 6 CHẶNG ĐẮK LẮK -> HCM)
         ================================================================ */}
         {activeTab === 'tracking' && (
           <motion.div
