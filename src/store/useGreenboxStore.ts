@@ -2,13 +2,17 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
   BASE_ITEMS_70,
+  FREESHIP_THRESHOLD,
+  HCM_DISTRICTS,
   INITIAL_CLUSTERS,
   INITIAL_ORDERS,
   LEAFY_ITEMS_30,
   LOT_PASSPORTS,
+  ORDER_TRACKING_STAGES,
   SUBSCRIPTION_PLANS,
 } from '../data/greenboxData';
 import type {
+  ActiveTab,
   B2BLead,
   B2COrder,
   ClusterItem,
@@ -24,8 +28,8 @@ export interface AddonItem {
 }
 
 export const CART_ADDONS: AddonItem[] = [
-  { id: 'eggs', name: 'Trứng gà ta vườn (10 quả)', price: 42000 },
-  { id: 'tofu', name: 'Đậu hũ non sạch (2 hộp)', price: 18000 },
+  { id: 'eggs', name: 'Trứng gà ta vườn (10 quả)', price: 38000 },
+  { id: 'tofu', name: 'Đậu hũ non sạch (2 hộp)', price: 16000 },
 ];
 
 export const BASE_SWAP_OPTIONS: Record<string, { name: string; image: string }> = {
@@ -42,8 +46,15 @@ interface ToastMessage {
 }
 
 interface GreenboxState {
+  activeTab: ActiveTab;
   portal: PortalMode;
+
+  userEmail: string | null;
+  isLoginModalOpen: boolean;
+
   selectedPlanId: SubscriptionPlanId;
+  selectedDistrictId: string;
+  selectedWard: string;
   selectedClusterId: string;
   selectedLeafyIds: string[];
   swappedBaseMap: Record<string, string>;
@@ -51,6 +62,7 @@ interface GreenboxState {
   allowSeasonalSub: boolean;
   isCartOpen: boolean;
 
+  selectedOrderId: string;
   isNextWeekPaused: boolean;
   memberTrackingStep: number;
   qualityTickets: QualityTicket[];
@@ -65,8 +77,15 @@ interface GreenboxState {
   gHourStep: number;
   toasts: ToastMessage[];
 
+  setActiveTab: (tab: ActiveTab) => void;
   setPortal: (portal: PortalMode) => void;
+  setLoginModalOpen: (open: boolean) => void;
+  loginWithEmail: (email: string) => void;
+  logout: () => void;
+
   setPlan: (planId: SubscriptionPlanId) => void;
+  setDistrict: (districtId: string) => void;
+  setWard: (ward: string) => void;
   setCluster: (clusterId: string) => void;
   toggleOrSwapLeafy: (leafyId: string) => void;
   swapBaseItem: (baseId: string) => void;
@@ -74,13 +93,20 @@ interface GreenboxState {
   setAllowSeasonalSub: (allow: boolean) => void;
   setCartOpen: (open: boolean) => void;
   setLotCode: (code: string) => void;
+  setSelectedOrderId: (orderId: string) => void;
   toggleNextWeekPaused: () => void;
   advanceMemberTracking: () => void;
-  submitQualityTicket: (itemName: string, reason: string) => void;
+  advanceOrderTracking: (orderId: string) => void;
+  submitQualityTicket: (itemName: string, reason: string, orderId?: string) => void;
   placeOrder: (payload: {
+    customerName: string;
+    customerEmail: string;
     phone: string;
-    apartment: string;
-    paymentMethod: 'vietqr' | 'momo' | 'cod';
+    district: string;
+    ward: string;
+    streetAddress: string;
+    deliveryWindow: string;
+    paymentMethod: 'vietqr' | 'cod';
     referralCode?: string;
   }) => { order: B2COrder; justUnlockedCluster: boolean };
   addB2BLead: (lead: Omit<B2BLead, 'id' | 'createdAt'>) => void;
@@ -91,13 +117,18 @@ interface GreenboxState {
 }
 
 const DEFAULT_PERSISTED = {
+  activeTab: 'about' as ActiveTab,
   portal: 'b2c' as PortalMode,
-  selectedPlanId: 'trial_1w' as SubscriptionPlanId,
-  selectedClusterId: 'q7tanbinh',
+  userEmail: null as string | null,
+  selectedPlanId: 'family_week' as SubscriptionPlanId,
+  selectedDistrictId: HCM_DISTRICTS[0].id,
+  selectedWard: HCM_DISTRICTS[0].wards[0],
+  selectedClusterId: 'thuduc',
   selectedLeafyIds: ['caibe', 'boxoi', 'romaine'],
   swappedBaseMap: {} as Record<string, string>,
   selectedAddonIds: [] as string[],
   allowSeasonalSub: true,
+  selectedOrderId: INITIAL_ORDERS[0].id,
   isNextWeekPaused: false,
   memberTrackingStep: 2,
   qualityTickets: [] as QualityTicket[],
@@ -112,32 +143,64 @@ export const useGreenboxStore = create<GreenboxState>()(
   persist(
     (set, get) => ({
       ...DEFAULT_PERSISTED,
+      isLoginModalOpen: false,
       isCartOpen: false,
       gHourActive: false,
       gHourStep: 0,
       toasts: [],
 
-      setPortal: (portal) => set({ portal }),
-      setPlan: (selectedPlanId) => {
-        const plan = SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlanId);
-        if (plan?.line === 'eatclean') {
-          set({
-            selectedPlanId,
-            selectedLeafyIds: ['romaine', 'kale', 'cachuabi'],
-          });
-        } else {
-          set({ selectedPlanId });
-        }
+      setActiveTab: (activeTab) => {
+        set({ activeTab });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       },
+      setPortal: (portal) => set({ portal }),
+      setLoginModalOpen: (isLoginModalOpen) => set({ isLoginModalOpen }),
+
+      loginWithEmail: (email) => {
+        const clean = email.trim().toLowerCase();
+        set({ userEmail: clean, isLoginModalOpen: false });
+        get().pushToast(`Đã đăng nhập thành công với ${clean}`, 'success');
+      },
+
+      logout: () => {
+        set({ userEmail: null });
+        get().pushToast('Đã đăng xuất tài khoản Gmail', 'info');
+      },
+
+      setPlan: (selectedPlanId) => {
+        const plan = SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlanId) ?? SUBSCRIPTION_PLANS[0];
+        const cur = get().selectedLeafyIds;
+        let nextLeafy = cur;
+        if (cur.length !== plan.leafyCount) {
+          nextLeafy = plan.defaultLeafyIds;
+        } else if (plan.line === 'eatclean') {
+          nextLeafy = plan.defaultLeafyIds;
+        }
+        set({
+          selectedPlanId,
+          selectedLeafyIds: nextLeafy,
+        });
+      },
+
+      setDistrict: (districtId) => {
+        const dist = HCM_DISTRICTS.find((d) => d.id === districtId) ?? HCM_DISTRICTS[0];
+        set({
+          selectedDistrictId: dist.id,
+          selectedWard: dist.wards[0] ?? '',
+        });
+      },
+
+      setWard: (selectedWard) => set({ selectedWard }),
       setCluster: (selectedClusterId) => set({ selectedClusterId }),
       setAllowSeasonalSub: (allowSeasonalSub) => set({ allowSeasonalSub }),
       setCartOpen: (isCartOpen) => set({ isCartOpen }),
       setLotCode: (selectedLotCode) => set({ selectedLotCode }),
+      setSelectedOrderId: (selectedOrderId) => set({ selectedOrderId }),
 
       swapBaseItem: (baseId) => {
         const current = get().swappedBaseMap;
         const baseItem = BASE_ITEMS_70.find((b) => b.id === baseId);
-        const swapTarget = BASE_SWAP_OPTIONS[baseId] ?? { name: 'Cà chua bi chùm', image: 'images/cachua.jpg' };
+        const swapTarget = BASE_SWAP_OPTIONS[baseId] ?? { name: 'Cà chua bi cherry', image: 'images/organica/cachuabi.jpg' };
         if (!baseItem) return;
         if (current[baseId]) {
           const next = { ...current };
@@ -160,7 +223,10 @@ export const useGreenboxStore = create<GreenboxState>()(
       },
 
       toggleOrSwapLeafy: (leafyId) => {
-        const current = get().selectedLeafyIds;
+        const state = get();
+        const plan = SUBSCRIPTION_PLANS.find((p) => p.id === state.selectedPlanId) ?? SUBSCRIPTION_PLANS[0];
+        const maxCount = plan.leafyCount;
+        const current = state.selectedLeafyIds;
         const targetItem = LEAFY_ITEMS_30.find((i) => i.id === leafyId);
         if (!targetItem) return;
 
@@ -173,7 +239,7 @@ export const useGreenboxStore = create<GreenboxState>()(
           return;
         }
 
-        if (current.length < 3) {
+        if (current.length < maxCount) {
           set({ selectedLeafyIds: [...current, leafyId] });
           return;
         }
@@ -199,15 +265,31 @@ export const useGreenboxStore = create<GreenboxState>()(
       },
 
       advanceMemberTracking: () => {
-        set((s) => ({ memberTrackingStep: (s.memberTrackingStep + 1) % 5 }));
+        set((s) => ({ memberTrackingStep: (s.memberTrackingStep + 1) % ORDER_TRACKING_STAGES.length }));
       },
 
-      submitQualityTicket: (itemName, reason) => {
-        const latestOrder = get().orders[0];
+      advanceOrderTracking: (orderId) => {
+        const orders = get().orders;
+        const target = orders.find((o) => o.id === orderId);
+        if (!target) return;
+        const nextStep = (target.trackingStep + 1) % ORDER_TRACKING_STAGES.length;
+        const stageTitle = ORDER_TRACKING_STAGES[nextStep].title;
+        set({
+          orders: orders.map((o) =>
+            o.id === orderId ? { ...o, trackingStep: nextStep, status: stageTitle } : o
+          ),
+        });
+        get().pushToast(`Đơn ${orderId}: ${stageTitle}`, 'info');
+      },
+
+      submitQualityTicket: (itemName, reason, orderId) => {
+        const latestOrder = orderId
+          ? get().orders.find((o) => o.id === orderId)
+          : get().orders[0];
         const ticket: QualityTicket = {
           id: `CSKH-${Math.floor(1000 + Math.random() * 9000)}`,
           orderId: latestOrder?.id ?? 'GB-8841',
-          lotCode: 'GB-CC-261129-04',
+          lotCode: latestOrder?.lotCode ?? 'GB-DL-261210-01',
           itemName,
           reason,
           createdAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
@@ -215,68 +297,104 @@ export const useGreenboxStore = create<GreenboxState>()(
         };
         set((s) => ({ qualityTickets: [ticket, ...s.qualityTickets] }));
         get().pushToast(
-          `Đã ghi nhận ${ticket.id} (${ticket.lotCode}) — Hoàn tiền / bù 100% không cần trả hàng!`,
+          `Đã ghi nhận ${ticket.id} (${ticket.lotCode}) — Hoàn tiền / bù 100% trong 24h!`,
           'success'
         );
       },
 
-      placeOrder: ({ phone, apartment, paymentMethod, referralCode }) => {
+      placeOrder: ({
+        customerName,
+        customerEmail,
+        phone,
+        district,
+        ward,
+        streetAddress,
+        deliveryWindow,
+        paymentMethod,
+        referralCode,
+      }) => {
         const state = get();
         const plan = SUBSCRIPTION_PLANS.find((p) => p.id === state.selectedPlanId) ?? SUBSCRIPTION_PLANS[0];
-        const cluster = state.clusters.find((c) => c.id === state.selectedClusterId) ?? state.clusters[0];
-        const wasLocked = cluster.orders < cluster.target;
+        const cleanEmail = customerEmail.trim().toLowerCase();
 
-        const addonsTotal = state.selectedAddonIds.reduce(
-          (s, id) => s + (CART_ADDONS.find((a) => a.id === id)?.price ?? 0),
-          0
-        );
+        const addonsSummary = state.selectedAddonIds
+          .map((id) => CART_ADDONS.find((a) => a.id === id))
+          .filter(Boolean)
+          .map((a) => ({ name: a!.name, price: a!.price }));
+        const addonsTotal = addonsSummary.reduce((s, a) => s + a.price, 0);
+
+        const subtotal = plan.priceTotal + addonsTotal;
         const cleanCode = (referralCode ?? '').trim().toUpperCase();
         const discountAmount = cleanCode === 'CUDANMOI' || cleanCode === 'GREENBOX' ? 20000 : 0;
-        const totalAmount = Math.max(0, plan.priceTotal + addonsTotal - discountAmount);
+        const shippingFee = subtotal >= FREESHIP_THRESHOLD ? 0 : 15000;
+        const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
+
+        const baseItemsSummary = plan.includedBaseSpecs.map((spec) => {
+          const base = BASE_ITEMS_70.find((b) => b.id === spec.itemId);
+          const swappedName = state.swappedBaseMap[spec.itemId];
+          return {
+            name: swappedName ?? base?.shortName ?? spec.itemId,
+            weightLabel: spec.weightLabel,
+          };
+        });
 
         const leafyIds =
-          state.selectedLeafyIds.length === 3
+          state.selectedLeafyIds.length === plan.leafyCount
             ? state.selectedLeafyIds
-            : ['caibe', 'boxoi', 'romaine'];
-        const leafyNames = leafyIds.map(
-          (id) => LEAFY_ITEMS_30.find((l) => l.id === id)?.shortName ?? id
-        );
+            : plan.defaultLeafyIds;
 
+        const leafyItemsSummary = leafyIds.map((id) => ({
+          name: LEAFY_ITEMS_30.find((l) => l.id === id)?.shortName ?? id,
+          weightLabel: plan.leafyGramLabel,
+        }));
+
+        const nowLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' hôm nay';
         const orderId = `GB-${state.nextOrderSeq}`;
+        const fullAddress = `${streetAddress.trim()}, ${ward}, ${district}`;
+
         const newOrder: B2COrder = {
           id: orderId,
-          customerName: `Cư dân ${apartment.trim()}`,
+          customerName: customerName.trim() || cleanEmail.split('@')[0],
+          customerEmail: cleanEmail,
           phone: phone.trim(),
-          apartment: apartment.trim(),
-          clusterId: cluster.id,
-          clusterName: cluster.name,
+          district,
+          ward,
+          streetAddress: streetAddress.trim(),
+          apartment: fullAddress,
+          deliveryWindow,
+          clusterId: state.selectedDistrictId,
+          clusterName: district,
           planId: plan.id,
           planName: plan.name,
+          weightLabel: plan.weightLabel,
+          subtotal,
+          shippingFee,
           totalAmount,
           discountAmount,
           referralCode: discountAmount > 0 ? cleanCode : undefined,
           paymentMethod,
+          baseItemsSummary,
           leafyIds,
-          leafyNames,
+          leafyNames: leafyItemsSummary.map((x) => x.name),
+          leafyItemsSummary,
+          addonsSummary,
           allowSeasonalSub: state.allowSeasonalSub,
-          createdAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-          status: 'Đã chốt D-2',
+          createdAt: nowLabel,
+          emailSentAt: nowLabel,
+          lotCode: 'GB-DL-261210-01',
+          status: ORDER_TRACKING_STAGES[0].title,
           trackingStep: 0,
         };
 
-        const updatedClusters = state.clusters.map((c) =>
-          c.id === cluster.id ? { ...c, orders: c.orders + 1 } : c
-        );
-        const justUnlockedCluster = wasLocked && cluster.orders + 1 >= cluster.target;
-
         set({
-          clusters: updatedClusters,
+          userEmail: cleanEmail,
           orders: [newOrder, ...state.orders],
+          selectedOrderId: newOrder.id,
           nextOrderSeq: state.nextOrderSeq + 1,
           memberTrackingStep: 0,
         });
 
-        return { order: newOrder, justUnlockedCluster };
+        return { order: newOrder, justUnlockedCluster: false };
       },
 
       addB2BLead: (lead) => {
@@ -309,6 +427,7 @@ export const useGreenboxStore = create<GreenboxState>()(
       resetDemo: () => {
         set({
           ...DEFAULT_PERSISTED,
+          isLoginModalOpen: false,
           isCartOpen: false,
           gHourActive: false,
           gHourStep: 0,
@@ -317,16 +436,21 @@ export const useGreenboxStore = create<GreenboxState>()(
       },
     }),
     {
-      name: 'greenbox_v5_organica_store',
-      version: 5,
+      name: 'greenbox_v6_commerce_store',
+      version: 6,
       partialize: (state) => ({
+        activeTab: state.activeTab,
         portal: state.portal,
+        userEmail: state.userEmail,
         selectedPlanId: state.selectedPlanId,
+        selectedDistrictId: state.selectedDistrictId,
+        selectedWard: state.selectedWard,
         selectedClusterId: state.selectedClusterId,
         selectedLeafyIds: state.selectedLeafyIds,
         swappedBaseMap: state.swappedBaseMap,
         selectedAddonIds: state.selectedAddonIds,
         allowSeasonalSub: state.allowSeasonalSub,
+        selectedOrderId: state.selectedOrderId,
         isNextWeekPaused: state.isNextWeekPaused,
         memberTrackingStep: state.memberTrackingStep,
         qualityTickets: state.qualityTickets,

@@ -1,33 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import {
+  AlertCircle,
   ArrowRight,
+  Banknote,
+  Building2,
   Check,
   CheckCircle2,
   ChefHat,
   Clock,
   FileCheck2,
   Gift,
+  Mail,
   MapPin,
-  Pause,
+  Package,
   PauseCircle,
   Play,
   PlayCircle,
+  QrCode,
   RefreshCw,
   Search,
-  Share2,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Star,
   ThermometerSnowflake,
+  Truck,
   X,
 } from 'lucide-react';
 import {
   BASE_ITEMS_70,
+  FREESHIP_THRESHOLD,
+  HCM_DISTRICTS,
   LEAFY_ITEMS_30,
   LOT_PASSPORTS,
+  ORDER_TRACKING_STAGES,
   RESIDENT_REVIEWS,
   SUBSCRIPTION_PLANS,
   generateDynamicMeals,
@@ -38,8 +46,9 @@ import {
   useGreenboxStore,
 } from '../../store/useGreenboxStore';
 import { ProduceQuickViewModal } from '../../components/ui/ProduceQuickViewModal';
+import { OrderEmailPreviewModal } from '../../components/ui/OrderEmailPreviewModal';
 import { Tilt3DCard } from '../../components/ui/Tilt3DCard';
-import type { ProduceItem, SubscriptionPlanId } from '../../types/greenbox';
+import type { B2COrder, ProduceItem, SubscriptionPlanId } from '../../types/greenbox';
 
 function fmtVND(n: number) {
   return n.toLocaleString('vi-VN') + 'đ';
@@ -54,137 +63,109 @@ const SERVICE_PILLARS = [
   },
   {
     tag: '02 • Chuỗi tươi 24 giờ',
-    title: 'Thu hoạch theo đơn, không tồn kệ',
-    desc: 'Chỉ cắt vườn khi khách hàng đã chốt lịch giao. Giữ mát chuỗi lạnh 10–15°C từ nông trang đến tận tay người dùng.',
+    title: 'Thu hoạch theo đơn, 0% rau tồn kệ',
+    desc: 'Chỉ phát lệnh cắt vườn đúng sản lượng khách đã đặt. Vận chuyển xe lạnh 10–15°C xuyên đêm từ Đắk Lắk về TP.HCM.',
     image: 'images/farm-harvest-team.jpeg',
   },
   {
-    tag: '03 • Tiện lợi & An tâm',
-    title: 'Đổi món mỗi tuần, truy xuất QR từng lô',
-    desc: 'Linh hoạt đổi rau xanh theo khẩu vị, tạm dừng 1 chạm khi đi vắng và quét QR xem phiếu test nhanh & QUATEST 3.',
+    tag: '03 • Kiểm định QC 3 Chốt',
+    title: 'Test nhanh BVTV & Truy xuất QR từng lô',
+    desc: '100% lô rau test nhanh dư lượng thuốc BVTV/Nitrat âm tính tại vườn và kiểm nghiệm định kỳ tại trung tâm QUATEST 3.',
     image: 'images/hero-box.jpg',
   },
-];
-
-const TRACKING_STEPS = [
-  { title: 'Đã tiếp nhận & Chốt đơn', time: 'Trước 12:00 D-2', detail: 'Hệ thống gửi lệnh thu hoạch trực tiếp về vùng trồng liên kết.' },
-  { title: 'Thu hoạch tại vùng trồng Đắk Lắk', time: '15:30 D-1', detail: 'Kiểm định nhanh tại vườn, đóng thùng mát lên xe lạnh đêm.' },
-  { title: 'Cắt rau ăn liền & Test nhanh BVTV', time: '03:00 sáng D', detail: '100% lô rau xanh test nhanh dư lượng BVTV/Nitrat âm tính.' },
-  { title: 'Đóng hộp tiêu chuẩn & Dán tem QR', time: '04:30 sáng D', detail: 'Kiểm nhiệt kho mát 12.4°C, niêm phong mã lô truy xuất.' },
-  { title: 'Giao tận nơi theo tuyến TP.HCM', time: '06:30 sáng D', detail: 'Bàn giao đúng hẹn kèm gói hành ngò ớt tặng miễn phí.' },
 ];
 
 const MARQUEE_REVIEWS = [
   ...RESIDENT_REVIEWS,
   {
     name: 'Chị Mỹ Linh',
-    apartment: 'Sala Đại Quang Minh • TP. Thủ Đức',
+    apartment: 'Phường Thủ Thiêm • TP. Thủ Đức',
     rating: 5,
-    quote: 'Mình chọn gói Eat-Clean & Gym theo quý, xà lách và bông cải giòn ngọt hẳn so với mua siêu thị. Giao 6h30 sáng rất đúng giờ.',
+    quote: 'Chọn gói Eat-Clean 2,5kg có bảng định lượng từng gram rõ ràng, xà lách và cải bó xôi giòn ngọt hơn hẳn mua siêu thị.',
   },
   {
     name: 'Anh Đức Huy',
-    apartment: 'Sunrise City • Quận 7',
+    apartment: 'Phường Tân Hưng • Quận 7',
     rating: 5,
-    quote: 'Quét mã QR trên hộp thấy rõ phiếu QUATEST 3 và nhiệt độ xe lạnh 12.4°C, mua cho con nhỏ ăn dặm cực kỳ an tâm.',
+    quote: 'Đặt hàng xong nhận email xác nhận ngay, tra mã đơn biết rõ lúc nào xe lạnh từ Đắk Lắk về tới kho HCM rất chuyên nghiệp.',
   },
 ];
 
 export function GreenboxLanding() {
+  const activeTab = useGreenboxStore((s) => s.activeTab);
+  const setActiveTab = useGreenboxStore((s) => s.setActiveTab);
+  const userEmail = useGreenboxStore((s) => s.userEmail);
+  const setLoginModalOpen = useGreenboxStore((s) => s.setLoginModalOpen);
+
   const selectedPlanId = useGreenboxStore((s) => s.selectedPlanId);
   const setPlan = useGreenboxStore((s) => s.setPlan);
-  const selectedClusterId = useGreenboxStore((s) => s.selectedClusterId);
-  const setCluster = useGreenboxStore((s) => s.setCluster);
-  const clusters = useGreenboxStore((s) => s.clusters);
+  const selectedDistrictId = useGreenboxStore((s) => s.selectedDistrictId);
+  const setDistrict = useGreenboxStore((s) => s.setDistrict);
+  const selectedWard = useGreenboxStore((s) => s.selectedWard);
+  const setWard = useGreenboxStore((s) => s.setWard);
+
   const selectedLeafyIds = useGreenboxStore((s) => s.selectedLeafyIds);
   const toggleOrSwapLeafy = useGreenboxStore((s) => s.toggleOrSwapLeafy);
   const swappedBaseMap = useGreenboxStore((s) => s.swappedBaseMap);
   const swapBaseItem = useGreenboxStore((s) => s.swapBaseItem);
   const selectedAddonIds = useGreenboxStore((s) => s.selectedAddonIds);
   const setCartOpen = useGreenboxStore((s) => s.setCartOpen);
+
   const orders = useGreenboxStore((s) => s.orders);
-  const memberTrackingStep = useGreenboxStore((s) => s.memberTrackingStep);
-  const advanceMemberTracking = useGreenboxStore((s) => s.advanceMemberTracking);
+  const selectedOrderId = useGreenboxStore((s) => s.selectedOrderId);
+  const setSelectedOrderId = useGreenboxStore((s) => s.setSelectedOrderId);
+  const advanceOrderTracking = useGreenboxStore((s) => s.advanceOrderTracking);
   const isNextWeekPaused = useGreenboxStore((s) => s.isNextWeekPaused);
   const toggleNextWeekPaused = useGreenboxStore((s) => s.toggleNextWeekPaused);
+  const submitQualityTicket = useGreenboxStore((s) => s.submitQualityTicket);
+  const qualityTickets = useGreenboxStore((s) => s.qualityTickets);
   const pushToast = useGreenboxStore((s) => s.pushToast);
 
   const [quickViewItem, setQuickViewItem] = useState<ProduceItem | null>(null);
-  const [searchCode, setSearchCode] = useState('');
-  const [selectedOrderId, setSelectedOrderId] = useState<string>(orders[0]?.id ?? 'GB-8841');
+  const [emailPreviewOrder, setEmailPreviewOrder] = useState<B2COrder | null>(null);
   const [labModalOpen, setLabModalOpen] = useState(false);
-  const [billingPeriod, setBillingPeriod] = useState<'week' | 'month' | 'quarter'>('month');
-  const [dietFilter, setDietFilter] = useState<'all' | 'family' | 'mom_baby' | 'eatclean'>('all');
-  const [isAutoPlayingTrack, setIsAutoPlayingTrack] = useState(false);
-  const [countdownSec, setCountdownSec] = useState(3 * 3600 + 28 * 60 + 45);
-  const trackTimerRef = useRef<number | null>(null);
+  const [issueModalOpen, setIssueModalOpen] = useState(false);
+  const [issueItemName, setIssueItemName] = useState('Rau ăn lá trong hộp');
+  const [issueReason, setIssueReason] = useState('Rau bị dập nhẹ trong quá trình vận chuyển');
 
-  // Live Harvest Countdown
+  const [billingPeriod, setBillingPeriod] = useState<'week' | 'month' | 'quarter'>('week');
+  const [dietFilter, setDietFilter] = useState<'all' | 'family' | 'mom_baby' | 'eatclean'>('all');
+  const [searchCode, setSearchCode] = useState('');
+  const [countdownSec, setCountdownSec] = useState(3 * 3600 + 28 * 60 + 45);
+
   useEffect(() => {
-    const t = window.setInterval(() => {
-      setCountdownSec((s) => (s > 0 ? s - 1 : 4 * 3600));
+    const id = window.setInterval(() => {
+      setCountdownSec((prev) => (prev > 0 ? prev - 1 : 3 * 3600 + 59 * 60));
     }, 1000);
-    return () => window.clearInterval(t);
+    return () => window.clearInterval(id);
   }, []);
 
-  // Auto-focus newest order
-  useEffect(() => {
-    if (orders[0]?.id) setSelectedOrderId(orders[0].id);
-  }, [orders]);
-
-  // Auto-play 24h Tracking simulation
-  useEffect(() => {
-    if (!isAutoPlayingTrack) {
-      if (trackTimerRef.current) window.clearInterval(trackTimerRef.current);
-      return;
-    }
-    trackTimerRef.current = window.setInterval(() => {
-      advanceMemberTracking();
-    }, 1450);
-    return () => {
-      if (trackTimerRef.current) window.clearInterval(trackTimerRef.current);
-    };
-  }, [isAutoPlayingTrack, advanceMemberTracking]);
-
-  useEffect(() => {
-    if (!labModalOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLabModalOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [labModalOpen]);
+  const cdH = String(Math.floor(countdownSec / 3600)).padStart(2, '0');
+  const cdM = String(Math.floor((countdownSec % 3600) / 60)).padStart(2, '0');
+  const cdS = String(countdownSec % 60).padStart(2, '0');
 
   const currentPlan = SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlanId) ?? SUBSCRIPTION_PLANS[0];
-  const currentCluster = clusters.find((c) => c.id === selectedClusterId) ?? clusters[2];
-  const clusterUnlocked = currentCluster.orders >= currentCluster.target;
-  const clusterPct = Math.min(100, Math.round((currentCluster.orders / currentCluster.target) * 100));
-  const dynamicMeals = generateDynamicMeals(selectedLeafyIds);
+  const currentDistrict = HCM_DISTRICTS.find((d) => d.id === selectedDistrictId) ?? HCM_DISTRICTS[0];
+  const currentWard = currentDistrict.wards.includes(selectedWard)
+    ? selectedWard
+    : currentDistrict.wards[0];
 
   const addonsTotal = selectedAddonIds.reduce(
     (s, id) => s + (CART_ADDONS.find((a) => a.id === id)?.price ?? 0),
     0
   );
-  const displayTotal = currentPlan.priceTotal + addonsTotal;
+  const totalPrice = currentPlan.priceTotal + addonsTotal;
+  const dynamicMeals = generateDynamicMeals(selectedLeafyIds);
+  const filteredLeafy =
+    dietFilter === 'all'
+      ? LEAFY_ITEMS_30
+      : LEAFY_ITEMS_30.filter((item) => item.tags?.includes(dietFilter));
 
-  const trackedOrder =
-    orders.find((o) => o.id.toLowerCase() === (searchCode.trim() || selectedOrderId).toLowerCase()) ??
-    orders[0];
-
-  const mainLot = LOT_PASSPORTS[0];
-  const qrUrl =
-    typeof window !== 'undefined' && window.location.protocol.startsWith('http')
-      ? `${window.location.origin}${window.location.pathname}#tracking`
-      : `GREENBOX|ORDER:${trackedOrder?.id ?? 'GB-8841'}|LOT:${mainLot.code}`;
-
-  const cdH = String(Math.floor(countdownSec / 3600)).padStart(2, '0');
-  const cdM = String(Math.floor((countdownSec % 3600) / 60)).padStart(2, '0');
-  const cdS = String(countdownSec % 60).padStart(2, '0');
+  const currentOrder = orders.find((o) => o.id === selectedOrderId) ?? orders[0];
+  const myOrders = userEmail
+    ? orders.filter((o) => o.customerEmail.toLowerCase() === userEmail.toLowerCase())
+    : [];
+  const primaryLot = LOT_PASSPORTS[0];
 
   const handleSelectLine = (line: 'trial' | 'family' | 'eatclean') => {
     if (line === 'trial') {
@@ -195,1103 +176,1291 @@ export function GreenboxLanding() {
     setPlan(targetId);
   };
 
-  const handleChangePeriod = (period: 'week' | 'month' | 'quarter') => {
+  const handleSelectPeriod = (period: 'week' | 'month' | 'quarter') => {
     setBillingPeriod(period);
     if (currentPlan.line === 'family' || currentPlan.line === 'eatclean') {
       setPlan(`${currentPlan.line}_${period}` as SubscriptionPlanId);
+    } else {
+      setPlan(`family_${period}` as SubscriptionPlanId);
     }
   };
 
-  const shareClusterGroupBuy = () => {
-    const msg = `Mình đang đặt hộp rau an toàn GreenBox giao sáng ${currentCluster.deliveryDays} tại ${currentCluster.name}, rủ thêm hàng xóm đặt chung mã CUDANMOI giảm 20k & Freeship nhé!`;
-    navigator.clipboard?.writeText(msg).catch(() => {});
-    pushToast('Đã copy tin nhắn rủ hàng xóm chốt Freeship! Dán vào nhóm Zalo cư dân ngay.', 'success');
+  const handleSearchOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = searchCode.trim().toUpperCase();
+    if (!clean) return;
+    const found = orders.find((o) => o.id.toUpperCase() === clean);
+    if (found) {
+      setSelectedOrderId(found.id);
+      pushToast(`Đã tìm thấy vận đơn ${found.id} (${found.status})`, 'success');
+    } else {
+      pushToast(`Không tìm thấy mã đơn "${clean}". Thử nhập ${orders[0]?.id ?? 'GB-8841'}`, 'warning');
+    }
   };
 
-  const familyPlanForPeriod =
-    SUBSCRIPTION_PLANS.find((p) => p.id === `family_${billingPeriod}`) ?? SUBSCRIPTION_PLANS[2];
-  const eatcleanPlanForPeriod =
-    SUBSCRIPTION_PLANS.find((p) => p.id === `eatclean_${billingPeriod}`) ?? SUBSCRIPTION_PLANS[5];
+  const handleSubmitIssue = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitQualityTicket(issueItemName, issueReason, currentOrder?.id);
+    setIssueModalOpen(false);
+  };
+
+  const familyActivePlan =
+    SUBSCRIPTION_PLANS.find((p) => p.line === 'family' && p.period === billingPeriod) ??
+    SUBSCRIPTION_PLANS[1];
+  const eatcleanActivePlan =
+    SUBSCRIPTION_PLANS.find((p) => p.line === 'eatclean' && p.period === billingPeriod) ??
+    SUBSCRIPTION_PLANS[4];
 
   return (
-    <div id="top" className="botanical-canvas">
-      {/* ================================================================= */}
-      {/* SECTION 1: 3D SPATIAL LAYERED HERO + LIVE HARVEST COUNTDOWN       */}
-      {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-16 lg:pt-14 lg:pb-24">
-        <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            {/* Live Harvest Countdown Pill */}
-            <div className="inline-flex flex-wrap items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 backdrop-blur-md border border-[#006543]/15 shadow-xs text-xs font-bold text-[#006543]">
-              <span className="w-2 h-2 rounded-full bg-[#4BA83B] animate-pulse" />
-              <span>Chốt lệnh cắt vườn đợt kế tiếp sau</span>
-              <span className="font-mono font-extrabold text-[#E88A24] tabular-nums">
-                {cdH}:{cdM}:{cdS}
-              </span>
-            </div>
+    <div id="top" className="relative">
+      <AnimatePresence mode="wait">
+        {/* ================================================================
+            TAB 1: VỀ GREENBOX (GIỚI THIỆU • CAM KẾT • NĂNG LỰC • B2B)
+        ================================================================ */}
+        {activeTab === 'about' && (
+          <motion.div
+            key="tab-about"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+          >
+            {/* HERO */}
+            <section className="relative overflow-hidden bg-gradient-to-b from-[#E2EFDC]/65 via-[#F5F0E6] to-[#F5F0E6] pt-10 pb-16 lg:pt-14 lg:pb-20">
+              <div className="pointer-events-none absolute -top-24 -right-24 w-[420px] h-[420px] rounded-full bg-[#4BA83B]/15 blur-3xl" />
+              <div className="pointer-events-none absolute bottom-0 -left-24 w-[360px] h-[360px] rounded-full bg-[#FFCE49]/20 blur-3xl" />
 
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-[#07291B] leading-[1.08] tracking-tight">
-              Từ nông trang đến bàn ăn —{' '}
-              <span className="font-editorial text-[#006543] font-bold">trọn vị xanh</span>{' '}
-              cho mỗi bữa cơm nhà.
-            </h1>
-
-            <p className="text-[#594D35] text-base sm:text-lg leading-relaxed max-w-xl">
-              Dịch vụ cung cấp gói rau củ an toàn định kỳ theo quy trình VietGAP, kết nối trực tiếp vùng trồng liên kết Đắk Lắk và hệ thống nông trại đạt chuẩn đến từng gia đình hiện đại và đối tác doanh nghiệp tại TP.HCM.
-            </p>
-
-            <div className="pt-1 flex flex-wrap items-center gap-3.5">
-              <a
-                href="#order"
-                className="px-7 py-4 rounded-full bg-[#006543] hover:bg-[#07291B] active:scale-[0.98] text-white text-sm font-bold shadow-gb transition inline-flex items-center gap-2"
-              >
-                <span>Khám phá & Đặt hộp</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-              <a
-                href="#tracking"
-                className="px-6 py-4 rounded-full bg-white/90 hover:bg-[#E2EFDC] text-[#006543] border border-[#006543]/20 text-sm font-bold transition"
-              >
-                Theo dõi đơn hàng
-              </a>
-            </div>
-          </div>
-
-          {/* 3D Spatial Layered Hero Collage */}
-          <div className="lg:col-span-6">
-            <Tilt3DCard maxTilt={6} specular className="rounded-[32px]">
-              <div className="relative rounded-[32px] overflow-visible">
-                <div className="rounded-[32px] overflow-hidden shadow-2xl shadow-[#07291B]/20 aspect-[16/11] bg-[#E2EFDC] border-2 border-white/80">
-                  <img
-                    src="images/hero-lettuce.jpg"
-                    alt="Thu hoạch rau sạch GreenBox tại nông trang"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                {/* Floating 3D Glass Pill Top-Right */}
-                <motion.div
-                  initial={{ opacity: 0, y: -12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.18 }}
-                  style={{ transform: 'translateZ(42px)' }}
-                  className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/90 backdrop-blur-xl border border-white shadow-xl absolute -top-4 right-5 text-xs font-bold text-[#07291B]"
-                >
-                  <ThermometerSnowflake className="w-4 h-4 text-[#006543]" />
-                  <span>12.4°C Chuỗi lạnh • 100% Test âm tính</span>
-                </motion.div>
-
-                {/* Floating 3D Farm Diary Card Bottom-Left */}
-                <motion.div
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.25 }}
-                  style={{ transform: 'translateZ(50px)' }}
-                  className="hidden sm:flex items-center gap-3 bg-white/92 backdrop-blur-xl p-2.5 pr-4 rounded-2xl shadow-2xl border border-white absolute -bottom-5 -left-4 max-w-[275px]"
-                >
-                  <img
-                    src="images/farm-diary.jpeg"
-                    alt="Nhật ký đồng ruộng GreenBox"
-                    className="w-14 h-14 rounded-xl object-cover shrink-0"
-                  />
-                  <div>
-                    <div className="flex items-center gap-1 text-[11px] font-extrabold text-[#E88A24]">
-                      <Star className="w-3.5 h-3.5 fill-current" /> 4.9/5 • 1.240+ gia đình
-                    </div>
-                    <div className="text-xs font-extrabold text-[#07291B] mt-0.5">Kiểm soát tại vườn</div>
-                    <div className="text-[11px] text-[#594D35]">Nhật ký đồng ruộng & QR từng lô</div>
+              <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center relative z-10">
+                <div className="lg:col-span-6 space-y-6">
+                  <div className="inline-flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#006543]/15 text-[#006543] text-xs font-bold shadow-xs">
+                      <span className="w-2 h-2 rounded-full bg-[#4BA83B] animate-pulse" />
+                      VietGAP TCVN 11892-1:2017 • Đắk Lắk → TP.HCM
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#07291B] text-[#FFCE49] text-xs font-mono font-bold">
+                      <Clock className="w-3.5 h-3.5" />
+                      Chốt đơn cắt vườn: {cdH}:{cdM}:{cdS}
+                    </span>
                   </div>
-                </motion.div>
-              </div>
-            </Tilt3DCard>
-          </div>
-        </div>
-      </section>
 
-      {/* ================================================================= */}
-      {/* SECTION 2: ASYMMETRIC BENTO GRID 3D TILT (#services)              */}
-      {/* ================================================================= */}
-      <section id="services" className="scroll-mt-20 bg-white py-16 lg:py-22 border-y border-[#006543]/10">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div>
-              <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E88A24] mb-2">
-                Dịch vụ GreenBox
-              </div>
-              <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#07291B] leading-tight">
-                Giải pháp đi chợ hiện đại
-                <span className="block font-editorial text-[#006543] font-bold">
-                  cho gia đình bận rộn
-                </span>
-              </h2>
-            </div>
+                  <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-[54px] text-[#07291B] leading-[1.08] tracking-tight">
+                    Từ nông trang đến bàn ăn —{' '}
+                    <span className="font-editorial italic font-semibold text-[#006543]">
+                      trọn vị xanh
+                    </span>{' '}
+                    cho mỗi bữa cơm nhà.
+                  </h1>
 
-            <a
-              href="#order"
-              className="px-6 py-3.5 rounded-full bg-[#006543] hover:bg-[#07291B] active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-gb transition inline-flex items-center gap-2 self-start md:self-auto shrink-0"
-            >
-              <span>CHỌN RAU CHO BỮA ĂN CỦA BẠN</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </div>
+                  <p className="text-base sm:text-lg text-[#594D35] leading-relaxed max-w-xl">
+                    Dịch vụ cung cấp gói rau củ an toàn định kỳ theo quy trình VietGAP, kết nối trực tiếp vùng trồng Đắk Lắk và nông trại đối tác đến hộ gia đình & bếp ăn doanh nghiệp tại TP.HCM —{' '}
+                    <strong className="text-[#006543]">chỉ từ 119.000đ/hộp</strong>, kiểm hàng tươi ngon mới thanh toán.
+                  </p>
 
-          {/* Asymmetric Bento Grid with 3D Tilt + Specular Lighting */}
-          <div className="grid lg:grid-cols-12 gap-6">
-            {/* Large Featured Bento Card (5 cols) */}
-            <div className="lg:col-span-5">
-              <Tilt3DCard maxTilt={5} specular className="rounded-3xl">
-                <div className="h-full rounded-3xl overflow-hidden bg-[#F5F0E6]/75 border border-[#006543]/12 flex flex-col shadow-sm">
-                  <div className="aspect-[4/3] overflow-hidden bg-[#E2EFDC]">
-                    <img
-                      src={SERVICE_PILLARS[0].image}
-                      alt={SERVICE_PILLARS[0].title}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      onClick={() => setActiveTab('shop')}
+                      className="px-7 py-4 rounded-full bg-[#006543] hover:bg-[#07291B] text-white font-bold text-sm shadow-gb transition inline-flex items-center gap-2"
+                    >
+                      <span>Xem danh mục & Đặt hộp rau</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('tracking')}
+                      className="px-6 py-4 rounded-full bg-white hover:bg-[#E2EFDC] text-[#006543] border border-[#006543]/20 font-bold text-sm transition inline-flex items-center gap-2"
+                    >
+                      <Truck className="w-4 h-4" />
+                      <span>Tra cứu hành trình đơn</span>
+                    </button>
                   </div>
-                  <div className="p-6 flex-1 flex flex-col justify-between space-y-2">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#006543]">
-                      {SERVICE_PILLARS[0].tag}
-                    </div>
-                    <h3 className="font-display font-extrabold text-xl text-[#07291B]">
-                      {SERVICE_PILLARS[0].title}
-                    </h3>
-                    <p className="text-sm text-[#594D35] leading-relaxed">
-                      {SERVICE_PILLARS[0].desc}
-                    </p>
+
+                  {/* Key Capability Stats */}
+                  <div className="grid grid-cols-3 gap-3 pt-2 max-w-lg">
+                    {[
+                      { num: '24 giờ', label: 'Từ vườn đến bếp' },
+                      { num: '0% tồn kệ', label: 'Cắt đúng theo đơn' },
+                      { num: '100% QC', label: 'Test nhanh & QUATEST 3' },
+                    ].map((s) => (
+                      <div
+                        key={s.label}
+                        className="p-3 rounded-2xl bg-white/85 border border-[#006543]/12 text-center"
+                      >
+                        <div className="font-display font-extrabold text-lg text-[#006543]">{s.num}</div>
+                        <div className="text-[11px] font-semibold text-[#594D35]">{s.label}</div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </Tilt3DCard>
-            </div>
 
-            {/* Right 7 Cols: 2 Stacked / Paired Bento Cards */}
-            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-6">
-              {SERVICE_PILLARS.slice(1).map((pillar) => (
-                <Tilt3DCard key={pillar.tag} maxTilt={6} specular className="rounded-3xl">
-                  <div className="h-full rounded-3xl overflow-hidden bg-[#F5F0E6]/75 border border-[#006543]/12 flex flex-col shadow-sm">
-                    <div className="aspect-[16/11] overflow-hidden bg-[#E2EFDC]">
+                {/* Right 3D Hero Card */}
+                <div className="lg:col-span-6">
+                  <Tilt3DCard maxTilt={8} className="rounded-[32px]">
+                    <div className="relative rounded-[32px] overflow-hidden border-2 border-white shadow-2xl shadow-[#07291B]/15 bg-[#07291B] aspect-[4/3]">
                       <img
-                        src={pillar.image}
-                        alt={pillar.title}
-                        loading="lazy"
+                        src="images/hero-lettuce.jpg"
+                        alt="Nông trang GreenBox VietGAP"
                         className="w-full h-full object-cover"
                       />
-                    </div>
-                    <div className="p-6 flex-1 flex flex-col justify-between space-y-2">
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#006543]">
-                        {pillar.tag}
-                      </div>
-                      <h3 className="font-display font-extrabold text-lg text-[#07291B]">
-                        {pillar.title}
-                      </h3>
-                      <p className="text-sm text-[#594D35] leading-relaxed">{pillar.desc}</p>
-                    </div>
-                  </div>
-                </Tilt3DCard>
-              ))}
-            </div>
-          </div>
-
-          {/* Cam kết 4 KHÔNG của GreenBox (Inspired by Organica 5 KHÔNG) */}
-          <div className="rounded-3xl bg-gradient-to-r from-[#07291B] via-[#006543] to-[#0A4F34] text-[#F5F0E6] p-6 sm:p-8 shadow-gb space-y-4">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#FFCE49]">
-              Cam kết 4 KHÔNG của GreenBox • Chuẩn VietGAP TCVN 11892-1:2017
-            </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-              <div>
-                <div className="font-display font-extrabold text-xl text-white">Không tồn kệ &gt;24h</div>
-                <div className="text-xs text-[#DEEEB5] mt-1">Thu hoạch theo đơn chốt, tươi nguyên từ vườn</div>
-              </div>
-              <div>
-                <div className="font-display font-extrabold text-xl text-white">Không dư lượng BVTV</div>
-                <div className="text-xs text-[#DEEEB5] mt-1">100% lô test nhanh âm tính & kiểm QUATEST 3</div>
-              </div>
-              <div>
-                <div className="font-display font-extrabold text-xl text-white">Không chất bảo quản</div>
-                <div className="text-xs text-[#DEEEB5] mt-1">Giữ tươi hoàn toàn bằng chuỗi lạnh 10–15°C</div>
-              </div>
-              <div>
-                <div className="font-display font-extrabold text-xl text-white">Không ép gói đi vắng</div>
-                <div className="text-xs text-[#DEEEB5] mt-1">Tạm dừng 1 chạm, bảo lưu 100% sang tuần sau</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* SECTION 3: 2-STEP PLAN SELECTOR + LIVE UNLOCK + 3D CRATE (#order) */}
-      {/* ================================================================= */}
-      <section id="order" className="scroll-mt-20 max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-20 space-y-10">
-        {/* Heading + Clean Period Switcher (Tuần / Tháng -5% / Quý -10%) */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-          <div>
-            <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E88A24] mb-2">
-              Danh sách sản phẩm & Đặt hộp
-            </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#07291B]">
-              Tùy chỉnh phần rau của bạn
-            </h2>
-          </div>
-
-          {/* Step 2: Period Switcher */}
-          <div className="inline-flex p-1.5 rounded-full bg-white border border-[#006543]/15 shadow-xs self-start md:self-auto">
-            {[
-              { id: 'week', label: 'Theo Tuần', tag: '' },
-              { id: 'month', label: 'Theo Tháng', tag: '-5%' },
-              { id: 'quarter', label: 'Theo Quý', tag: '-10%' },
-            ].map((per) => {
-              const active = billingPeriod === per.id;
-              return (
-                <button
-                  key={per.id}
-                  onClick={() => handleChangePeriod(per.id as 'week' | 'month' | 'quarter')}
-                  className={`relative px-4 py-2 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${
-                    active ? 'text-white' : 'text-[#594D35] hover:text-[#006543]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="period-active-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-[#006543]"
-                    />
-                  )}
-                  <span className="relative z-10">{per.label}</span>
-                  {per.tag && (
-                    <span
-                      className={`relative z-10 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                        active ? 'bg-[#FFCE49] text-[#07291B]' : 'bg-[#E2EFDC] text-[#006543]'
-                      }`}
-                    >
-                      {per.tag}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Step 1: 3 Elegant 3D Plan Cards (Per-Week & Per-Meal Anchoring!) */}
-        <div className="grid md:grid-cols-3 gap-5">
-          {[
-            {
-              line: 'trial' as const,
-              title: 'Dùng thử 1 hộp',
-              sub: '3,0 kg • Giao 1 lần trải nghiệm',
-              pricePerWeek: 169000,
-              priceTotal: 169000,
-              perMeal: '~42k / bữa',
-              badge: '',
-              active: currentPlan.line === 'trial',
-            },
-            {
-              line: 'family' as const,
-              title: 'Hộp Gia đình trẻ',
-              sub: `3,0 kg/tuần • ${familyPlanForPeriod.frequency}`,
-              pricePerWeek: familyPlanForPeriod.pricePerBox,
-              priceTotal: familyPlanForPeriod.priceTotal,
-              perMeal: `~${Math.round(familyPlanForPeriod.pricePerBox / 4 / 1000)}k / bữa`,
-              badge: 'Phổ biến nhất',
-              active: currentPlan.line === 'family',
-            },
-            {
-              line: 'eatclean' as const,
-              title: 'Hộp “Eat-Clean & Gym”',
-              sub: `2,5 kg/tuần • ${eatcleanPlanForPeriod.frequency}`,
-              pricePerWeek: eatcleanPlanForPeriod.pricePerBox,
-              priceTotal: eatcleanPlanForPeriod.priceTotal,
-              perMeal: 'Giàu xơ • Ít calo',
-              badge: 'Tự chọn rau Eat-Clean',
-              active: currentPlan.line === 'eatclean',
-            },
-          ].map((card) => (
-            <Tilt3DCard key={card.line} maxTilt={4} specular className="rounded-3xl">
-              <button
-                type="button"
-                onClick={() => handleSelectLine(card.line)}
-                className={`relative w-full h-full text-left p-6 rounded-3xl border-2 transition-all flex flex-col justify-between ${
-                  card.active
-                    ? 'bg-white border-[#006543] shadow-gb ring-4 ring-[#006543]/10'
-                    : 'bg-white/85 border-[#006543]/12 hover:border-[#006543]/40'
-                }`}
-              >
-                {card.badge && (
-                  <span
-                    className={`absolute -top-3 right-5 px-3 py-1 rounded-full text-[10px] font-extrabold shadow ${
-                      card.line === 'family'
-                        ? 'bg-[#006543] text-[#FFCE49]'
-                        : 'bg-[#E88A24] text-white'
-                    }`}
-                  >
-                    {card.badge}
-                  </span>
-                )}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-display font-extrabold text-lg text-[#07291B]">
-                      {card.title}
-                    </span>
-                    <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                        card.active ? 'bg-[#006543] text-white' : 'border-2 border-slate-300'
-                      }`}
-                    >
-                      {card.active && <Check className="w-3.5 h-3.5" />}
-                    </span>
-                  </div>
-                  <div className="text-xs text-[#594D35] mb-4">{card.sub}</div>
-                </div>
-
-                <div>
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="font-display font-extrabold text-3xl text-[#006543] tabular-nums">
-                      {fmtVND(card.pricePerWeek)}
-                    </span>
-                    <span className="text-xs text-[#594D35]">/ hộp</span>
-                  </div>
-                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#F5F0E6] text-xs">
-                    <span className="font-semibold text-[#72371E]">{card.perMeal}</span>
-                    <span className="font-mono font-bold text-[#07291B]">
-                      Tổng: {fmtVND(card.priceTotal)}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            </Tilt3DCard>
-          ))}
-        </div>
-
-        {/* Live Cluster Unlock Bar with Liquid-Fill Shimmer (Creative Director #6) */}
-        <div className="bg-white rounded-3xl p-5 border border-[#006543]/15 shadow-xs space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#07291B] mr-1">
-                <MapPin className="w-4 h-4 text-[#006543]" /> Khu vực giao hàng:
-              </span>
-              {clusters.map((c) => {
-                const active = c.id === selectedClusterId;
-                return (
-                  <button
-                    key={c.id}
-                    onClick={() => setCluster(c.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
-                      active
-                        ? 'bg-[#006543] text-white shadow-xs'
-                        : 'bg-[#F5F0E6] text-[#594D35] hover:bg-[#E2EFDC] hover:text-[#006543]'
-                    }`}
-                  >
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={shareClusterGroupBuy}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E2EFDC] hover:bg-[#006543] hover:text-white text-[#006543] text-xs font-bold transition self-start lg:self-auto shrink-0"
-            >
-              <Share2 className="w-3.5 h-3.5" /> Rủ hàng xóm chốt Freeship
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="space-y-0.5">
-                <div className={`font-bold ${clusterUnlocked ? 'text-[#006543]' : 'text-[#E88A24]'}`}>
-                  {clusterUnlocked
-                    ? `✓ Tuyến ${currentCluster.name} đã mở khóa Freeship • Giao ${currentCluster.deliveryDays} (${currentCluster.deliveryWindow})`
-                    : `Tuyến ${currentCluster.name}: Còn thiếu ${currentCluster.target - currentCluster.orders} hộ nữa để mở khóa Freeship toàn tuyến!`}
-                </div>
-                <div className="text-[11px] text-[#594D35]">
-                  Độ phủ phường: <strong className="text-[#07291B]">{currentCluster.district}</strong> • B2B giao toàn TP.HCM
-                </div>
-              </div>
-              <span className="font-mono font-bold text-[#07291B] tabular-nums">
-                {currentCluster.orders}/{currentCluster.target} hộ/tuyến
-              </span>
-            </div>
-            <div className="relative w-full h-2.5 rounded-full bg-[#F5F0E6] overflow-hidden">
-              <motion.div
-                initial={false}
-                animate={{ width: `${clusterPct}%` }}
-                transition={{ type: 'spring', stiffness: 220, damping: 26 }}
-                className={`relative h-full rounded-full overflow-hidden ${
-                  clusterUnlocked
-                    ? 'bg-gradient-to-r from-[#006543] to-[#4BA83B] shimmer-bar'
-                    : 'bg-gradient-to-r from-[#E88A24] to-[#FFCE49]'
-                }`}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Product Grids + Interactive 3D Vegetable Crate */}
-        <div className="grid lg:grid-cols-12 gap-9 items-start">
-          <div className="lg:col-span-8 space-y-10">
-            {/* 4 Củ quả nền (Real Per-Item Swap + Clean White Studio Photos + VietGAP Badge!) */}
-            <div>
-              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-                <h3 className="font-display text-lg font-extrabold text-[#07291B]">
-                  4 món củ quả nền — Bảo quản 10 ngày không héo
-                </h3>
-                <span className="text-xs text-[#72371E] font-medium">
-                  Bấm ảnh xem test nhanh • Bấm Đổi nếu không ăn
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {BASE_ITEMS_70.map((item) => {
-                  const swappedName = swappedBaseMap[item.id];
-                  const swapOption = BASE_SWAP_OPTIONS[item.id];
-                  const displayImg = swappedName && swapOption ? swapOption.image : item.image;
-                  return (
-                    <div
-                      key={item.id}
-                      className="group bg-white rounded-2xl p-2.5 border border-[#006543]/12 hover:border-[#006543]/40 hover:shadow-gb transition-all space-y-2.5"
-                    >
-                      <div
-                        onClick={() => setQuickViewItem(item)}
-                        className="relative aspect-square rounded-xl overflow-hidden bg-white border border-slate-100 cursor-pointer"
-                      >
-                        <img
-                          src={displayImg}
-                          alt={swappedName ?? item.shortName}
-                          loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                        />
-                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#006543]/90 text-white text-[9px] font-extrabold tracking-wide shadow-xs">
-                          VietGAP ✓
-                        </span>
-                        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-[#07291B]/75 backdrop-blur text-white text-[10px] font-semibold">
-                          {swappedName ? 'Đã đổi món' : item.shelfLife.replace('Để mát ', '')}
-                        </span>
-                      </div>
-                      <div className="flex items-start justify-between gap-1 px-0.5">
-                        <div className="min-w-0">
-                          <div className="font-bold text-xs sm:text-sm text-[#07291B] truncate">
-                            {swappedName ?? item.shortName}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#07291B]/80 via-transparent to-transparent" />
+                      <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-3">
+                        <div className="px-4 py-3 rounded-2xl bg-white/92 backdrop-blur-md shadow-lg">
+                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#006543]">
+                            Giá sát thị trường VietGAP
                           </div>
-                          <div className="text-xs text-[#594D35] font-mono">{item.weightLabel}</div>
+                          <div className="font-display font-extrabold text-xl text-[#07291B]">
+                            Chỉ từ 47.000đ – 59.000đ / kg
+                          </div>
+                          <div className="text-[11px] text-[#594D35]">
+                            Freeship đơn từ 150k • Tặng gói hành ngò ớt
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => swapBaseItem(item.id)}
-                          className="text-[11px] font-bold text-[#72371E] hover:text-[#006543] inline-flex items-center gap-1 shrink-0 pt-0.5"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                          <span>{swappedName ? 'Hoàn' : 'Đổi'}</span>
-                        </button>
+                        <div className="px-3.5 py-2 rounded-2xl bg-[#006543] text-white text-xs font-bold flex items-center gap-1.5 shadow-lg">
+                          <ThermometerSnowflake className="w-4 h-4 text-[#FFCE49]" />
+                          Chuỗi lạnh 12.4°C
+                        </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 8 Rau xanh ăn liền — Organica-inspired Diet Filter Tabs */}
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
-                  <h3 className="font-display text-lg font-extrabold text-[#07291B]">
-                    3 món rau xanh ăn liền — Tự chọn từ 8 loại rau sạch
-                  </h3>
+                  </Tilt3DCard>
                 </div>
-                <span className="font-mono text-xs font-extrabold text-[#006543]">
-                  {selectedLeafyIds.length}/3 đã chọn
-                </span>
               </div>
+            </section>
 
-              {/* Diet Filter Pills */}
-              <div className="flex flex-wrap items-center gap-2 mb-4">
-                {[
-                  { id: 'all', label: 'Tất cả (8)' },
-                  { id: 'family', label: 'Cơm gia đình 15p' },
-                  { id: 'mom_baby', label: 'Mẹ & Bé ăn dặm' },
-                  { id: 'eatclean', label: 'Eat-Clean & Gym' },
-                ].map((f) => {
-                  const active = dietFilter === f.id;
-                  return (
+            {/* 4 KHÔNG PROMISE STRIP */}
+            <section className="py-6 bg-[#006543] text-white">
+              <div className="max-w-7xl mx-auto px-5 sm:px-8">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[
+                    { title: 'KHÔNG dư lượng thuốc BVTV', sub: 'Test nhanh 100% lô & kiểm định QUATEST 3' },
+                    { title: 'KHÔNG chất bảo quản', sub: 'Giữ tươi hoàn toàn bằng chuỗi lạnh 10–15°C' },
+                    { title: 'KHÔNG rau tồn kho kệ', sub: 'Chốt đơn xong mới cắt tại vườn Đắk Lắk' },
+                    { title: 'KHÔNG qua thương lái', sub: 'Kết nối trực tiếp vùng trồng — giá tốt hơn siêu thị' },
+                  ].map((item) => (
+                    <div key={item.title} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-5 h-5 text-[#FFCE49] shrink-0 mt-0.5" />
+                      <div>
+                        <div className="text-xs sm:text-sm font-extrabold">{item.title}</div>
+                        <div className="text-[11px] text-[#DEEEB5]/90 mt-0.5">{item.sub}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* CAPABILITIES & QUALITY PILLARS */}
+            <section className="py-16 lg:py-20 bg-white">
+              <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                  <div>
+                    <div className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E88A24]">
+                      DỊCH VỤ & NĂNG LỰC GREENBOX
+                    </div>
+                    <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[#07291B] mt-2 leading-tight">
+                      Giải pháp đi chợ hiện đại
+                      <br />
+                      cho gia đình bận rộn
+                    </h2>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
                     <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setDietFilter(f.id as 'all' | 'family' | 'mom_baby' | 'eatclean')}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
-                        active
-                          ? 'bg-[#006543] text-white shadow-xs'
-                          : 'bg-white text-[#594D35] border border-[#006543]/15 hover:border-[#006543]'
-                      }`}
+                      onClick={() => setLabModalOpen(true)}
+                      className="px-5 py-3 rounded-full bg-[#F5F0E6] hover:bg-[#E2EFDC] text-[#006543] text-xs font-bold border border-[#006543]/15 transition inline-flex items-center gap-1.5"
                     >
-                      {f.label}
+                      <FileCheck2 className="w-4 h-4" /> Xem phiếu kiểm nghiệm QUATEST 3
                     </button>
-                  );
-                })}
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {LEAFY_ITEMS_30.filter(
-                  (it) => dietFilter === 'all' || it.tags?.includes(dietFilter)
-                ).map((item) => {
-                  const selected = selectedLeafyIds.includes(item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      className={`group rounded-2xl p-2.5 transition-all bg-white border-2 ${
-                        selected
-                          ? 'border-[#006543] shadow-gb'
-                          : 'border-[#006543]/10 hover:border-[#006543]/35'
-                      }`}
+                    <button
+                      onClick={() => setActiveTab('shop')}
+                      className="px-6 py-3 rounded-full bg-[#006543] hover:bg-[#07291B] text-white text-xs font-extrabold tracking-wide shadow-gb transition inline-flex items-center gap-2"
                     >
-                      <div
-                        onClick={() => setQuickViewItem(item)}
-                        className="relative aspect-square rounded-xl overflow-hidden bg-white border border-slate-100 cursor-pointer mb-2.5"
-                      >
+                      <span>CHỌN RAU CHO BỮA ĂN CỦA BẠN</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-3 gap-6">
+                  {SERVICE_PILLARS.map((pillar) => (
+                    <div
+                      key={pillar.tag}
+                      className="rounded-3xl overflow-hidden bg-[#F5F0E6]/75 border border-[#006543]/10 flex flex-col hover:shadow-xl hover:shadow-[#006543]/8 transition"
+                    >
+                      <div className="aspect-[16/10] overflow-hidden bg-[#E2EFDC]">
                         <img
-                          src={item.image}
-                          alt={item.shortName}
-                          loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                          src={pillar.image}
+                          alt={pillar.title}
+                          className="w-full h-full object-cover hover:scale-105 transition duration-500"
                         />
-                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#006543]/90 text-white text-[9px] font-extrabold shadow-xs">
-                          Test âm tính
-                        </span>
-                        {selected && (
-                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#006543] text-white flex items-center justify-center shadow">
-                            <Check className="w-3.5 h-3.5" />
-                          </span>
-                        )}
                       </div>
-
-                      <div className="space-y-2 px-0.5">
-                        <div>
-                          <div className="font-bold text-xs sm:text-sm text-[#07291B] truncate">
-                            {item.shortName}
-                          </div>
-                          <div className="flex items-center justify-between text-[11px] text-[#594D35] font-mono">
-                            <span>{item.weightLabel}</span>
-                            {item.retailRefPrice && (
-                              <span className="line-through text-slate-400">
-                                {fmtVND(item.retailRefPrice)}
-                              </span>
-                            )}
-                          </div>
+                      <div className="p-6 flex-1 flex flex-col">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#006543]">
+                          {pillar.tag}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => toggleOrSwapLeafy(item.id)}
-                          className={`w-full py-1.5 rounded-full text-xs font-bold transition ${
-                            selected
-                              ? 'bg-[#E2EFDC] text-[#006543]'
-                              : 'bg-[#F5F0E6] hover:bg-[#006543] hover:text-white text-[#07291B]'
-                          }`}
-                        >
-                          {selected ? '✓ Đã chọn' : '+ Chọn'}
-                        </button>
+                        <h3 className="font-display font-extrabold text-xl text-[#07291B] mt-1.5">
+                          {pillar.title}
+                        </h3>
+                        <p className="text-sm text-[#594D35] leading-relaxed mt-2">{pillar.desc}</p>
                       </div>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
+            </section>
 
-              {/* Dynamic 3-Meal Strip */}
-              <div className="mt-5 p-4 rounded-2xl bg-[#E2EFDC] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-                <span className="font-extrabold text-[#006543] inline-flex items-center gap-1.5 shrink-0">
-                  <ChefHat className="w-4 h-4" /> Thực đơn gợi ý:
-                </span>
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={selectedLeafyIds.join('-')}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#07291B] font-semibold"
-                  >
-                    {dynamicMeals.map((m) => (
-                      <span key={m.day}>• {m.title.split('•')[0].trim()}</span>
-                    ))}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT 4 COLS: INTERACTIVE 3D VEGETABLE CRATE (Creative Director #5) */}
-          <div className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24">
-            <Tilt3DCard maxTilt={4} specular className="rounded-3xl">
-              <div className="crate-3d rounded-3xl p-6 space-y-5">
-                <div className="flex items-baseline justify-between">
+            {/* COVERAGE + B2B CAPABILITY */}
+            <section className="py-16 bg-[#F5F0E6]">
+              <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-6 items-stretch">
+                {/* B2C Coverage */}
+                <div className="lg:col-span-7 rounded-3xl bg-white p-7 border border-[#006543]/12 flex flex-col justify-between space-y-5">
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#006543]">
-                      Khay hộp 3D trực quan
-                    </span>
-                    <div className="font-display font-extrabold text-lg text-[#07291B]">
-                      {currentPlan.name}
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#006543]">
+                      Mạng lưới giao sáng TP.HCM (06:00 – 08:30)
                     </div>
+                    <h3 className="font-display font-extrabold text-2xl text-[#07291B] mt-1">
+                      Phủ sóng 10+ Quận/TP & Giao tận cửa theo Phường/Xã
+                    </h3>
+                    <p className="text-sm text-[#594D35] mt-2">
+                      Khách hàng chọn trực tiếp Quận/Huyện và Phường/Xã khi đặt hàng. Miễn phí giao hàng cho mọi đơn từ 150.000đ trở lên.
+                    </p>
                   </div>
-                  <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-[#E2EFDC] text-[#006543]">
-                    {currentPlan.weightLabel}
-                  </span>
-                </div>
-
-                {/* 7-Slot 3D Crate Grid — items bounce in when swapped! */}
-                <div className="p-3 rounded-2xl bg-[#006543]/6 border border-[#006543]/15 grid grid-cols-4 gap-2">
-                  {BASE_ITEMS_70.map((it) => {
-                    const swapped = swappedBaseMap[it.id];
-                    const img = swapped && BASE_SWAP_OPTIONS[it.id] ? BASE_SWAP_OPTIONS[it.id].image : it.image;
-                    return (
-                      <motion.div
-                        key={`${it.id}-${swapped ?? 'base'}`}
-                        initial={{ scale: 0.82, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-                        className="aspect-square rounded-xl overflow-hidden bg-white ring-2 ring-white shadow-xs"
-                        title={swapped ?? it.shortName}
-                      >
-                        <img src={img} alt={swapped ?? it.shortName} className="w-full h-full object-cover" />
-                      </motion.div>
-                    );
-                  })}
-                  {selectedLeafyIds.map((id) => {
-                    const it = LEAFY_ITEMS_30.find((l) => l.id === id);
-                    if (!it) return null;
-                    return (
-                      <motion.div
-                        key={it.id}
-                        layout
-                        initial={{ scale: 0.75, y: -12, opacity: 0 }}
-                        animate={{ scale: 1, y: 0, opacity: 1 }}
-                        transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-                        className="aspect-square rounded-xl overflow-hidden bg-white ring-2 ring-[#006543] shadow-sm"
-                        title={it.shortName}
-                      >
-                        <img src={it.image} alt={it.shortName} className="w-full h-full object-cover" />
-                      </motion.div>
-                    );
-                  })}
-                  <div className="aspect-square rounded-xl bg-[#E2EFDC] border border-dashed border-[#006543]/40 flex flex-col items-center justify-center text-[9px] font-extrabold text-[#006543] text-center p-1">
-                    <Gift className="w-3.5 h-3.5 mb-0.5" />
-                    Hành ngò
-                  </div>
-                </div>
-
-                <div className="space-y-2 text-xs text-[#594D35] pt-1">
-                  <div className="flex justify-between">
-                    <span>Khu vực giao</span>
-                    <span className="font-bold text-[#07291B]">{currentCluster.name}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Lịch giao sáng</span>
-                    <span className="font-bold text-[#006543]">{currentCluster.deliveryDays}</span>
-                  </div>
-                  {addonsTotal > 0 && (
-                    <div className="flex justify-between">
-                      <span>Mua kèm ({selectedAddonIds.length} món)</span>
-                      <span className="font-mono font-bold text-[#07291B]">+{fmtVND(addonsTotal)}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-baseline justify-between pt-3 border-t border-[#006543]/10">
-                  <div>
-                    <span className="text-xs text-[#594D35] block">Tổng thanh toán</span>
-                    <span className="text-[10px] text-[#006543] font-bold">
-                      Mua lẻ tương đương <span className="line-through font-mono">~{fmtVND(currentPlan.boxes * 245000)}</span>
-                    </span>
-                  </div>
-                  <span className="font-display font-extrabold text-2xl text-[#006543] tabular-nums">
-                    {fmtVND(displayTotal)}
-                  </span>
-                </div>
-
-                <button
-                  onClick={() => setCartOpen(true)}
-                  className="w-full py-3.5 rounded-full bg-[#006543] hover:bg-[#07291B] active:scale-[0.98] text-white font-bold text-sm shadow-gb transition flex items-center justify-center gap-2"
-                >
-                  <ShoppingBag className="w-4 h-4 text-[#FFCE49]" /> Đặt hộp ngay
-                </button>
-
-                <p className="text-[11px] text-center text-[#594D35] leading-relaxed">
-                  <strong className="text-[#07291B]">Cam kết 1 đổi 1 trong 24h:</strong> Rau dập, héo — chụp 1 ảnh gửi Zalo hoàn tiền ngay.
-                </p>
-              </div>
-            </Tilt3DCard>
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* B2B PARTNER BANNER (All-HCM Schools, Restaurants & Corporate)     */}
-      {/* ================================================================= */}
-      <section id="b2b-banner" className="scroll-mt-20 max-w-7xl mx-auto px-5 sm:px-8 pb-16">
-        <div className="rounded-[32px] bg-gradient-to-r from-[#07291B] via-[#006543] to-[#0A4F34] p-7 sm:p-10 text-[#F5F0E6] shadow-gb flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 text-[#FFCE49] text-[11px] font-extrabold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" /> Đối tác B2B • Phủ sóng toàn TP.HCM
-            </div>
-            <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white leading-snug">
-              Cung ứng nông sản định kỳ cho Trường học, Nhà hàng & Bếp ăn Doanh nghiệp
-            </h3>
-            <p className="text-xs sm:text-sm text-[#DEEEB5] leading-relaxed">
-              Giao bếp đúng 05:30 sáng trên toàn TP.HCM • Đầy đủ Hồ sơ Kiểm thực 3 bước (QĐ 1246/QĐ-BYT), hóa đơn VAT & chính sách ổn định giá theo kỳ.
-            </p>
-          </div>
-          <a
-            href="https://zalo.me"
-            target="_blank"
-            rel="noreferrer"
-            className="px-6 py-3.5 rounded-full bg-[#FFCE49] hover:bg-amber-300 text-[#07291B] text-xs sm:text-sm font-extrabold shadow-lg transition inline-flex items-center gap-2 self-start lg:self-auto shrink-0"
-          >
-            <span>Nhận báo giá B2B qua Zalo</span>
-            <ArrowRight className="w-4 h-4" />
-          </a>
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* SECTION 4: COLD-CHAIN BEAM TRACKING & 3D HOLOGRAPHIC QR (#tracking) */}
-      {/* ================================================================= */}
-      <section id="tracking" className="scroll-mt-20 bg-white py-16 lg:py-20 border-t border-[#006543]/10">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E88A24] mb-2">
-                Theo dõi đơn hàng & Truy xuất nguồn gốc
-              </div>
-              <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#07291B]">
-                Hành trình hộp rau của bạn
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-              <div className="relative flex-1 md:w-56">
-                <Search className="w-4 h-4 text-[#006543] absolute left-3.5 top-3" />
-                <input
-                  type="text"
-                  placeholder="Mã đơn (VD: GB-8841)"
-                  value={searchCode}
-                  onChange={(e) => setSearchCode(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-full bg-[#F5F0E6] border border-[#006543]/15 focus:border-[#006543] outline-none text-xs font-mono font-bold text-[#07291B]"
-                />
-              </div>
-              <button
-                onClick={() => setIsAutoPlayingTrack((p) => !p)}
-                className={`px-4 py-2.5 rounded-full text-xs font-bold transition inline-flex items-center gap-1.5 shrink-0 ${
-                  isAutoPlayingTrack
-                    ? 'bg-[#E88A24] text-white shadow-sm'
-                    : 'bg-[#006543] hover:bg-[#07291B] text-white'
-                }`}
-              >
-                {isAutoPlayingTrack ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>{isAutoPlayingTrack ? 'Đang chạy mô phỏng...' : 'Xem mô phỏng hành trình 24h'}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[#594D35] font-semibold">Đơn gần nhất:</span>
-            {orders.slice(0, 4).map((o) => {
-              const active = trackedOrder?.id === o.id;
-              return (
-                <button
-                  key={o.id}
-                  onClick={() => {
-                    setSelectedOrderId(o.id);
-                    setSearchCode('');
-                  }}
-                  className={`px-3 py-1 rounded-full font-mono font-bold transition ${
-                    active ? 'bg-[#006543] text-white' : 'bg-[#F5F0E6] text-[#07291B] hover:bg-[#E2EFDC]'
-                  }`}
-                >
-                  {o.id} ({o.clusterName.split(' ')[0]})
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid lg:grid-cols-12 gap-8 items-start">
-            {/* LEFT 8 COLS: ANIMATED VERTICAL COLD-CHAIN BEAM */}
-            <div className="lg:col-span-8 bg-[#F5F0E6]/70 rounded-3xl p-6 sm:p-8 border border-[#006543]/12 space-y-6">
-              {trackedOrder && (
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#006543]/12">
-                  <div>
-                    <div className="font-mono text-xs font-extrabold text-[#006543]">
-                      MÃ ĐƠN: {trackedOrder.id} • {trackedOrder.planName}
-                    </div>
-                    <div className="font-display font-bold text-lg text-[#07291B] mt-0.5">
-                      {trackedOrder.clusterName} ({trackedOrder.apartment})
-                    </div>
-                    <div className="text-xs text-[#594D35] mt-0.5">
-                      Rau xanh đã chọn: <strong className="text-[#07291B]">{trackedOrder.leafyNames.join(', ')}</strong>
-                    </div>
-                  </div>
-                  <span className="px-3.5 py-1.5 rounded-full bg-[#006543] text-[#FFCE49] text-xs font-extrabold">
-                    {TRACKING_STEPS[memberTrackingStep].title}
-                  </span>
-                </div>
-              )}
-
-              {/* Connected Vertical Beam Timeline */}
-              <div className="relative pl-6 sm:pl-8 space-y-4">
-                {/* Background Track Line */}
-                <div className="absolute left-[15px] sm:left-[19px] top-4 bottom-4 w-0.5 bg-[#006543]/15" />
-                {/* Active Animated Glowing Beam */}
-                <motion.div
-                  initial={false}
-                  animate={{ height: `${(memberTrackingStep / (TRACKING_STEPS.length - 1)) * 100}%` }}
-                  transition={{ type: 'spring', stiffness: 200, damping: 26 }}
-                  className="absolute left-[15px] sm:left-[19px] top-4 w-0.5 bg-gradient-to-b from-[#006543] to-[#4BA83B] shadow-[0_0_10px_#4BA83B]"
-                />
-
-                {TRACKING_STEPS.map((st, idx) => {
-                  const done = idx <= memberTrackingStep;
-                  const current = idx === memberTrackingStep;
-                  return (
-                    <div
-                      key={st.title}
-                      className={`relative p-4 rounded-2xl border transition-all ${
-                        current
-                          ? 'bg-white border-[#006543] shadow-gb'
-                          : done
-                          ? 'bg-white/85 border-[#006543]/20'
-                          : 'bg-white/45 border-transparent opacity-55'
-                      }`}
-                    >
+                  <div className="flex flex-wrap gap-2">
+                    {HCM_DISTRICTS.map((d) => (
                       <span
-                        className={`absolute -left-[25px] sm:-left-[29px] top-5 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center ${
-                          current
-                            ? 'bg-[#4BA83B] ring-4 ring-[#4BA83B]/30 animate-pulse'
-                            : done
-                            ? 'bg-[#006543]'
-                            : 'bg-slate-300'
-                        }`}
-                      />
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-display font-bold text-sm text-[#07291B] inline-flex items-center gap-1.5">
-                          {done && <CheckCircle2 className="w-4 h-4 text-[#006543]" />}
-                          {st.title}
-                        </span>
-                        <span className="font-mono text-[11px] font-bold text-[#006543] inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {st.time}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#594D35] mt-1">{st.detail}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* RIGHT 4 COLS: 3D HOLOGRAPHIC PASSPORT CARD (Apple Wallet Style!) */}
-            <div className="lg:col-span-4 space-y-5">
-              <Tilt3DCard maxTilt={9} holographic className="rounded-3xl">
-                <div className="rounded-3xl p-6 bg-gradient-to-br from-[#07291B] via-[#005538] to-[#0A3D28] text-[#F5F0E6] border border-[#FFCE49]/30 shadow-2xl text-center space-y-4">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 text-[#FFCE49] text-[11px] font-extrabold">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Hộ chiếu QR • {mainLot.code}
+                        key={d.id}
+                        className="px-3 py-1.5 rounded-full bg-[#E2EFDC]/75 text-[#07291B] text-xs font-bold border border-[#006543]/15"
+                      >
+                        {d.name}
+                      </span>
+                    ))}
                   </div>
+                </div>
 
-                  <div className="relative mx-auto w-44 h-44 rounded-2xl bg-white p-3 flex items-center justify-center overflow-hidden shadow-lg">
-                    <div className="qr-laser-gpu" />
-                    <QRCodeSVG value={qrUrl} size={144} fgColor="#006543" level="M" />
+                {/* B2B Capability */}
+                <div className="lg:col-span-5 rounded-3xl bg-[#07291B] text-white p-7 flex flex-col justify-between space-y-5 relative overflow-hidden">
+                  <div className="pointer-events-none absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-[#4BA83B]/20 blur-2xl" />
+                  <div className="space-y-2.5 relative z-10">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#FFCE49] text-[11px] font-bold">
+                      <Building2 className="w-3.5 h-3.5" /> Cung ứng B2B toàn TP.HCM
+                    </span>
+                    <h3 className="font-display font-extrabold text-2xl">
+                      Trường mầm non, Nhà hàng & Bếp ăn doanh nghiệp
+                    </h3>
+                    <p className="text-xs text-[#DEEEB5]/90 leading-relaxed">
+                      Cung ứng sỉ rau củ VietGAP từ 30–500 kg/ngày, giao trước 05:30 sáng kèm đầy đủ hóa đơn VAT, biên bản test nhanh & hồ sơ truy xuất nguồn gốc.
+                    </p>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 text-left text-xs">
-                    <div className="p-3 rounded-xl bg-white/10 backdrop-blur border border-white/15">
-                      <div className="text-[10px] text-[#DEEEB5]">Nhiệt độ lạnh</div>
-                      <div className="font-display font-extrabold text-base text-[#FFCE49]">{mainLot.temp}</div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-white/10 backdrop-blur border border-white/15">
-                      <div className="text-[10px] text-[#DEEEB5]">Test Nitrat</div>
-                      <div className="font-display font-extrabold text-base text-[#FFCE49]">Âm tính</div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setLabModalOpen(true)}
-                    className="w-full py-2.5 rounded-full bg-[#FFCE49] hover:bg-amber-300 text-[#07291B] text-xs font-extrabold transition inline-flex items-center justify-center gap-1.5"
+                  <a
+                    href="tel:19006868"
+                    className="relative z-10 w-full py-3 rounded-full bg-[#FFCE49] hover:bg-[#E88A24] text-[#07291B] font-extrabold text-xs text-center transition"
                   >
-                    <FileCheck2 className="w-3.5 h-3.5" /> Xem Phiếu QUATEST 3
-                  </button>
+                    Liên hệ báo giá B2B — Hotline 1900 6868
+                  </a>
                 </div>
-              </Tilt3DCard>
-
-              <div className="bg-[#F5F0E6]/70 rounded-2xl p-5 border border-[#006543]/12 flex items-center justify-between gap-3">
-                <div>
-                  <div className="font-bold text-xs text-[#07291B]">
-                    {isNextWeekPaused ? 'Đang tạm dừng tuần tới' : 'Đi vắng tuần tới?'}
-                  </div>
-                  <div className="text-[11px] text-[#594D35]">Bảo lưu 100% hộp sang tuần sau</div>
-                </div>
-                <button
-                  onClick={toggleNextWeekPaused}
-                  className="px-3.5 py-2 rounded-full bg-[#E2EFDC] hover:bg-[#006543] hover:text-white text-[#006543] text-xs font-bold transition inline-flex items-center gap-1 shrink-0"
-                >
-                  {isNextWeekPaused ? (
-                    <>
-                      <PlayCircle className="w-3.5 h-3.5" /> Mở lại
-                    </>
-                  ) : (
-                    <>
-                      <PauseCircle className="w-3.5 h-3.5" /> Tạm dừng
-                    </>
-                  )}
-                </button>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            </section>
 
-      {/* ================================================================= */}
-      {/* SECTION 5: INFINITE MARQUEE RESIDENT REVIEWS (Creative Director #10) */}
-      {/* ================================================================= */}
-      <section className="py-14 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 mb-6 flex items-baseline justify-between">
-          <div>
-            <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E88A24] mb-1">
-              Đánh giá thực tế
-            </div>
-            <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#07291B]">
-              Được tin chọn bởi gia đình trẻ TP.HCM
-            </h3>
-          </div>
-          <span className="hidden sm:inline text-xs text-[#594D35]">Rê chuột để dừng đọc</span>
-        </div>
-
-        <div className="marquee-track gap-5 px-5">
-          {[...MARQUEE_REVIEWS, ...MARQUEE_REVIEWS].map((r, i) => (
-            <div
-              key={`${r.name}-${i}`}
-              className="w-[320px] sm:w-[360px] shrink-0 bg-white rounded-3xl p-6 border border-[#006543]/12 shadow-sm"
-            >
-              <div className="flex items-center gap-1 text-[#E88A24] mb-3">
-                {Array.from({ length: r.rating }).map((_, idx) => (
-                  <Star key={idx} className="w-3.5 h-3.5 fill-current" />
+            {/* REVIEWS MARQUEE */}
+            <section className="py-14 bg-white overflow-hidden border-t border-[#006543]/10">
+              <div className="max-w-7xl mx-auto px-5 sm:px-8 mb-8 text-center">
+                <div className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E88A24]">
+                  KHÁCH HÀNG NÓI GÌ VỀ GREENBOX
+                </div>
+                <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#07291B] mt-1">
+                  Hơn 1.200+ bữa cơm sạch mỗi tuần tại TP.HCM
+                </h2>
+              </div>
+              <div className="flex gap-5 px-5 overflow-x-auto pb-2 max-w-7xl mx-auto">
+                {MARQUEE_REVIEWS.slice(0, 3).map((r, i) => (
+                  <div
+                    key={i}
+                    className="min-w-[300px] flex-1 p-6 rounded-3xl bg-[#F5F0E6]/70 border border-[#006543]/12 space-y-3"
+                  >
+                    <div className="flex items-center gap-0.5 text-[#E88A24]">
+                      {Array.from({ length: r.rating }).map((_, idx) => (
+                        <Star key={idx} className="w-4 h-4 fill-current" />
+                      ))}
+                    </div>
+                    <p className="text-sm text-[#07291B] leading-relaxed italic">“{r.quote}”</p>
+                    <div className="pt-2 border-t border-[#006543]/10">
+                      <div className="font-bold text-xs text-[#006543]">{r.name}</div>
+                      <div className="text-[11px] text-[#594D35]">{r.apartment}</div>
+                    </div>
+                  </div>
                 ))}
               </div>
-              <p className="text-xs sm:text-sm text-[#594D35] leading-relaxed mb-4">“{r.quote}”</p>
-              <div className="font-display font-bold text-sm text-[#07291B]">{r.name}</div>
-              <div className="text-[11px] text-[#006543] font-semibold">{r.apartment}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+            </section>
+          </motion.div>
+        )}
 
-      {/* FLOATING QUICK SUPPORT (Zalo OA + Hotline — Organica-style conversion boost) */}
-      <div className="no-print hidden sm:flex fixed bottom-6 right-6 z-30 flex-col gap-2.5">
-        <a
-          href="https://zalo.me"
-          target="_blank"
-          rel="noreferrer"
-          title="Chat Zalo OA GreenBox"
-          className="h-11 px-4 rounded-full bg-[#0068FF] hover:bg-blue-600 text-white text-xs font-extrabold shadow-xl flex items-center gap-2 transition hover:-translate-y-0.5"
-        >
-          <span>Zalo Tư vấn</span>
-        </a>
+        {/* ================================================================
+            TAB 2: ĐẶT HỘP RAU (DANH MỤC SẢN PHẨM • GIÁ SÁT THỊ TRƯỜNG • ĐỊNH LƯỢNG RÕ RÀNG)
+        ================================================================ */}
+        {activeTab === 'shop' && (
+          <motion.div
+            key="tab-shop"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            className="py-10 lg:py-14 bg-[#F5F0E6]"
+          >
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8">
+              {/* Top Heading + District/Ward Bar */}
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div>
+                  <div className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E88A24]">
+                    DANH MỤC SẢN PHẨM & ĐẶT HỘP RAU
+                  </div>
+                  <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#07291B] mt-1">
+                    Chọn gói rau & Tùy chỉnh thực đơn
+                  </h1>
+                  <p className="text-sm text-[#594D35] mt-1">
+                    Giá bán sát thị trường VietGAP TP.HCM (~47k–59k/kg) • Minh bạch định lượng từng gram • Kiểm hàng mới trả tiền.
+                  </p>
+                </div>
+
+                {/* Realistic District & Ward Quick Selector */}
+                <div className="p-3 rounded-2xl bg-white border border-[#006543]/15 shadow-xs flex flex-wrap items-center gap-2.5 text-xs">
+                  <div className="flex items-center gap-1.5 text-[#006543] font-bold">
+                    <MapPin className="w-4 h-4" />
+                    <span>Giao tới:</span>
+                  </div>
+                  <select
+                    value={currentDistrict.id}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl bg-[#F5F0E6] border border-[#006543]/15 font-bold text-[#07291B] outline-none"
+                  >
+                    {HCM_DISTRICTS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={currentWard}
+                    onChange={(e) => setWard(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl bg-[#F5F0E6] border border-[#006543]/15 font-semibold text-[#07291B] outline-none"
+                  >
+                    {currentDistrict.wards.map((w) => (
+                      <option key={w} value={w}>
+                        {w}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="px-2.5 py-1 rounded-full bg-[#E2EFDC] text-[#006543] font-bold text-[11px]">
+                    {currentDistrict.deliveryDays} • Freeship ≥ 150k
+                  </span>
+                </div>
+              </div>
+
+              {/* STEP 1: 3 PACKAGES WITH CLEAR PRICE & CYCLE SWITCHER */}
+              <div className="rounded-3xl bg-white p-5 sm:p-6 border border-[#006543]/15 shadow-sm space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#006543]">
+                      Bước 1 • Chọn gói hộp phù hợp
+                    </span>
+                    <h2 className="font-display font-extrabold text-xl text-[#07291B]">
+                      3 Gói rau VietGAP tiêu chuẩn
+                    </h2>
+                  </div>
+
+                  {/* Billing Period Switcher for Family & Eat-Clean */}
+                  <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#F5F0E6] border border-[#006543]/12 text-xs">
+                    {[
+                      { id: 'week', label: 'Theo Tuần' },
+                      { id: 'month', label: 'Theo Tháng (-5%)' },
+                      { id: 'quarter', label: 'Theo Quý (-10%)' },
+                    ].map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectPeriod(p.id as 'week' | 'month' | 'quarter')}
+                        className={`px-3.5 py-1.5 rounded-full font-bold transition ${
+                          billingPeriod === p.id
+                            ? 'bg-[#006543] text-white shadow-xs'
+                            : 'text-[#594D35] hover:text-[#006543]'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 3 Plan Cards */}
+                <div className="grid md:grid-cols-3 gap-4">
+                  {/* Card 1: Trial */}
+                  {(() => {
+                    const trial = SUBSCRIPTION_PLANS[0];
+                    const active = currentPlan.line === 'trial';
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLine('trial')}
+                        className={`text-left p-5 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 ${
+                          active
+                            ? 'border-[#006543] bg-[#E2EFDC]/45 shadow-md'
+                            : 'border-[#006543]/12 bg-[#F5F0E6]/40 hover:border-[#006543]/40'
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2.5 py-0.5 rounded-full bg-white text-[#72371E] text-[10px] font-extrabold border border-[#006543]/15">
+                              {trial.weightLabel} • 5 món
+                            </span>
+                            {active && <CheckCircle2 className="w-5 h-5 text-[#006543]" />}
+                          </div>
+                          <div className="font-display font-extrabold text-lg text-[#07291B]">
+                            {trial.name}
+                          </div>
+                          <div className="text-xs text-[#594D35]">{trial.mealsEstimate}</div>
+                        </div>
+                        <div className="pt-2 border-t border-[#006543]/10">
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-display font-extrabold text-2xl text-[#006543] font-mono">
+                              {fmtVND(trial.pricePerBox)}
+                            </span>
+                            <span className="text-xs text-slate-400 line-through font-mono">
+                              {fmtVND(trial.retailRefTotal)}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#594D35] mt-0.5">
+                            3 củ quả nền (1,3kg) + 2 rau lá (700g)
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })()}
+
+                  {/* Card 2: Family */}
+                  {(() => {
+                    const active = currentPlan.line === 'family';
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLine('family')}
+                        className={`text-left p-5 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 relative ${
+                          active
+                            ? 'border-[#006543] bg-[#E2EFDC]/45 shadow-md'
+                            : 'border-[#006543]/12 bg-[#F5F0E6]/40 hover:border-[#006543]/40'
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#FFCE49] text-[#07291B] text-[10px] font-extrabold">
+                              Bestseller • {familyActivePlan.weightLabel} • 7 món
+                            </span>
+                            {active && <CheckCircle2 className="w-5 h-5 text-[#006543]" />}
+                          </div>
+                          <div className="font-display font-extrabold text-lg text-[#07291B]">
+                            Hộp Gia đình trẻ
+                          </div>
+                          <div className="text-xs text-[#594D35]">{familyActivePlan.mealsEstimate}</div>
+                        </div>
+                        <div className="pt-2 border-t border-[#006543]/10">
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-display font-extrabold text-2xl text-[#006543] font-mono">
+                              {fmtVND(familyActivePlan.pricePerBox)}
+                            </span>
+                            <span className="text-xs text-[#594D35] font-semibold">/ hộp</span>
+                            <span className="text-xs text-slate-400 line-through font-mono">
+                              {fmtVND(familyActivePlan.retailRefTotal)}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#006543] mt-0.5">
+                            {familyActivePlan.frequency} • Tổng {fmtVND(familyActivePlan.priceTotal)}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })()}
+
+                  {/* Card 3: Eat-Clean */}
+                  {(() => {
+                    const active = currentPlan.line === 'eatclean';
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLine('eatclean')}
+                        className={`text-left p-5 rounded-2xl border-2 transition flex flex-col justify-between space-y-3 ${
+                          active
+                            ? 'border-[#006543] bg-[#E2EFDC]/45 shadow-md'
+                            : 'border-[#006543]/12 bg-[#F5F0E6]/40 hover:border-[#006543]/40'
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2.5 py-0.5 rounded-full bg-white text-[#006543] text-[10px] font-extrabold border border-[#006543]/20">
+                              {eatcleanActivePlan.weightLabel} • 7 món giàu xơ
+                            </span>
+                            {active && <CheckCircle2 className="w-5 h-5 text-[#006543]" />}
+                          </div>
+                          <div className="font-display font-extrabold text-lg text-[#07291B]">
+                            Hộp Eat-Clean & Gym
+                          </div>
+                          <div className="text-xs text-[#594D35]">{eatcleanActivePlan.mealsEstimate}</div>
+                        </div>
+                        <div className="pt-2 border-t border-[#006543]/10">
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-display font-extrabold text-2xl text-[#006543] font-mono">
+                              {fmtVND(eatcleanActivePlan.pricePerBox)}
+                            </span>
+                            <span className="text-xs text-[#594D35] font-semibold">/ hộp</span>
+                            <span className="text-xs text-slate-400 line-through font-mono">
+                              {fmtVND(eatcleanActivePlan.retailRefTotal)}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#006543] mt-0.5">
+                            {eatcleanActivePlan.frequency} • Tổng {fmtVND(eatcleanActivePlan.priceTotal)}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })()}
+                </div>
+
+                {/* TRANSPARENT WEIGHT & INGREDIENT BREAKDOWN PANEL FOR SELECTED PLAN */}
+                <div className="rounded-2xl bg-[#F5F0E6]/85 border border-[#006543]/15 p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#006543]/12">
+                    <div className="flex items-center gap-2">
+                      <Package className="w-4 h-4 text-[#006543]" />
+                      <span className="font-display font-extrabold text-sm text-[#07291B]">
+                        Chi tiết bên trong {currentPlan.name} ({currentPlan.weightLabel}):
+                      </span>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-[#006543] text-white text-[11px] font-bold">
+                      Tiết kiệm ~{fmtVND(currentPlan.retailRefTotal - currentPlan.pricePerBox)} / hộp so với mua lẻ
+                    </span>
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-3 pt-3 text-xs">
+                    <div className="p-3 rounded-xl bg-white border border-[#006543]/10">
+                      <div className="font-extrabold text-[#72371E] mb-1.5">
+                        1. Củ quả nền Đắk Lắk ({currentPlan.baseCount} món)
+                      </div>
+                      <ul className="space-y-1 text-[#07291B]">
+                        {currentPlan.includedBaseSpecs.map((spec) => {
+                          const base = BASE_ITEMS_70.find((b) => b.id === spec.itemId);
+                          const displayName = swappedBaseMap[spec.itemId] ?? base?.shortName ?? spec.itemId;
+                          return (
+                            <li key={spec.itemId} className="flex justify-between">
+                              <span>• {displayName}</span>
+                              <strong className="font-mono text-[#006543]">{spec.weightLabel}</strong>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-white border border-[#006543]/10">
+                      <div className="font-extrabold text-[#72371E] mb-1.5">
+                        2. Rau ăn lá tự chọn ({currentPlan.leafyCount} món × {currentPlan.leafyGramLabel})
+                      </div>
+                      <ul className="space-y-1 text-[#07291B]">
+                        {selectedLeafyIds.map((id) => {
+                          const leaf = LEAFY_ITEMS_30.find((l) => l.id === id);
+                          return (
+                            <li key={id} className="flex justify-between">
+                              <span>• {leaf?.shortName ?? id}</span>
+                              <strong className="font-mono text-[#006543]">{currentPlan.leafyGramLabel}</strong>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-[#E2EFDC]/60 border border-[#006543]/15 flex flex-col justify-between">
+                      <div>
+                        <div className="font-extrabold text-[#006543] mb-1.5 flex items-center gap-1">
+                          <Gift className="w-3.5 h-3.5" /> 3. Quà tặng & Định mức
+                        </div>
+                        <div className="text-[#07291B]">• Tặng gói Hành lá + Ngò rí + Ớt (<strong>100g</strong>)</div>
+                        <div className="text-[#594D35] mt-1">• Đủ dùng: <strong>{currentPlan.mealsEstimate}</strong></div>
+                      </div>
+                      <div className="pt-2 mt-2 border-t border-[#006543]/15 font-bold text-[#006543]">
+                        Tổng khối lượng: {currentPlan.weightLabel} + 100g gia vị
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* STEP 2: PRODUCT CATALOG + 3D CRATE */}
+              <div className="grid lg:grid-cols-12 gap-7 items-start">
+                <div className="lg:col-span-8 space-y-7">
+                  {/* Base Items (only those in selected plan) */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display font-extrabold text-lg text-[#07291B]">
+                        Củ quả nền trong gói ({currentPlan.baseCount} món • Bấm đổi miễn phí nếu không thích)
+                      </h3>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3.5">
+                      {currentPlan.includedBaseSpecs.map((spec) => {
+                        const item = BASE_ITEMS_70.find((b) => b.id === spec.itemId);
+                        if (!item) return null;
+                        const swappedName = swappedBaseMap[item.id];
+                        const swapOpt = BASE_SWAP_OPTIONS[item.id];
+                        return (
+                          <div
+                            key={item.id}
+                            className="p-3.5 rounded-2xl bg-white border border-[#006543]/12 flex items-center gap-3.5 hover:shadow-md transition"
+                          >
+                            <img
+                              src={swappedName && swapOpt ? swapOpt.image : item.image}
+                              alt={swappedName ?? item.shortName}
+                              onClick={() => setQuickViewItem(item)}
+                              className="w-20 h-20 rounded-xl object-cover bg-[#F5F0E6] cursor-pointer shrink-0 border border-[#006543]/10"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-bold text-sm text-[#07291B] truncate">
+                                  {swappedName ?? item.shortName}
+                                </span>
+                                <span className="font-mono text-xs font-extrabold text-[#006543] shrink-0">
+                                  {spec.weightLabel}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-1">
+                                <span className="px-1.5 py-0.5 rounded bg-[#E2EFDC] text-[#006543] text-[10px] font-bold">
+                                  VietGAP ✓
+                                </span>
+                                {item.retailRefPrice && (
+                                  <span className="text-[11px] text-slate-400 line-through font-mono">
+                                    Lẻ ~{fmtVND(item.retailRefPrice)}
+                                  </span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => swapBaseItem(item.id)}
+                                className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#E88A24] hover:text-[#72371E] transition"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                                {swappedName
+                                  ? `Đổi lại ${item.shortName}`
+                                  : `Đổi sang ${swapOpt?.name ?? 'món khác'}`}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Leafy Vegetables Picker with Diet Filter */}
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-display font-extrabold text-lg text-[#07291B]">
+                          Chọn {currentPlan.leafyCount} món rau ăn liền ({currentPlan.leafyGramLabel}/món)
+                        </h3>
+                        <p className="text-xs text-[#594D35]">
+                          Đang chọn <strong>{selectedLeafyIds.length}/{currentPlan.leafyCount}</strong> món — bấm vào ảnh để xem thông tin dinh dưỡng & test nhanh.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { id: 'all', label: `Tất cả (${LEAFY_ITEMS_30.length})` },
+                          { id: 'family', label: 'Cơm gia đình 15p' },
+                          { id: 'mom_baby', label: 'Mẹ & Bé ăn dặm' },
+                          { id: 'eatclean', label: 'Eat-Clean & Gym' },
+                        ].map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setDietFilter(f.id as typeof dietFilter)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
+                              dietFilter === f.id
+                                ? 'bg-[#006543] text-white'
+                                : 'bg-white text-[#594D35] border border-[#006543]/15 hover:border-[#006543]'
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                      {filteredLeafy.map((item) => {
+                        const selected = selectedLeafyIds.includes(item.id);
+                        return (
+                          <div
+                            key={item.id}
+                            className={`rounded-2xl bg-white border-2 overflow-hidden flex flex-col transition ${
+                              selected
+                                ? 'border-[#006543] shadow-md shadow-[#006543]/12'
+                                : 'border-transparent hover:border-[#006543]/30 shadow-xs'
+                            }`}
+                          >
+                            <div
+                              onClick={() => setQuickViewItem(item)}
+                              className="relative aspect-square bg-[#F5F0E6]/40 cursor-pointer overflow-hidden"
+                            >
+                              <img
+                                src={item.image}
+                                alt={item.shortName}
+                                className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                              />
+                              <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-white/92 text-[#006543] text-[9px] font-extrabold shadow-xs">
+                                VietGAP ✓
+                              </span>
+                              {selected && (
+                                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#006543] text-white flex items-center justify-center shadow">
+                                  <Check className="w-3.5 h-3.5" />
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+                              <div>
+                                <div className="font-bold text-xs text-[#07291B] leading-snug">
+                                  {item.shortName}
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] mt-1">
+                                  <span className="font-mono font-bold text-[#006543]">
+                                    {currentPlan.leafyGramLabel}
+                                  </span>
+                                  {item.retailRefPrice && (
+                                    <span className="font-mono text-slate-400 line-through">
+                                      {fmtVND(item.retailRefPrice)}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => toggleOrSwapLeafy(item.id)}
+                                className={`w-full py-1.5 rounded-xl text-[11px] font-bold transition ${
+                                  selected
+                                    ? 'bg-[#E2EFDC] text-[#006543]'
+                                    : 'bg-[#F5F0E6] hover:bg-[#006543] text-[#07291B] hover:text-white'
+                                }`}
+                              >
+                                {selected ? 'Đã chọn ✓' : '+ Chọn vào hộp'}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sticky Right Summary Crate */}
+                <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+                  <div className="rounded-3xl bg-white border border-[#006543]/15 p-5 shadow-lg space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#E88A24]">
+                          Hộp rau của bạn
+                        </div>
+                        <h3 className="font-display font-extrabold text-lg text-[#07291B]">
+                          {currentPlan.name}
+                        </h3>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-[#E2EFDC] text-[#006543] font-mono text-xs font-extrabold">
+                        {currentPlan.weightLabel}
+                      </span>
+                    </div>
+
+                    <div className="p-3.5 rounded-2xl bg-[#F5F0E6]/80 space-y-1.5 text-xs">
+                      <div className="flex justify-between text-[#594D35]">
+                        <span>Mua lẻ VietGAP tương đương</span>
+                        <span className="font-mono line-through">
+                          ~{fmtVND(currentPlan.retailRefTotal * currentPlan.boxes)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-baseline">
+                        <span className="font-bold text-[#07291B]">Giá tại GreenBox</span>
+                        <span className="font-display font-extrabold text-2xl text-[#006543] font-mono">
+                          {fmtVND(totalPrice)}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-bold text-[#006543]">
+                        {totalPrice >= FREESHIP_THRESHOLD
+                          ? '✓ Miễn phí giao hàng tận cửa tại ' + currentDistrict.name
+                          : '+15.000đ phí giao hàng (Freeship đơn từ 150k)'}
+                      </div>
+                    </div>
+
+                    {/* Dynamic 3-Meal Idea */}
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#72371E] flex items-center gap-1.5">
+                        <ChefHat className="w-3.5 h-3.5 text-[#006543]" /> Gợi ý nấu nhanh từ hộp bạn chọn
+                      </div>
+                      {dynamicMeals.map((m) => (
+                        <div
+                          key={m.day}
+                          className="px-3 py-2 rounded-xl bg-[#F5F0E6]/60 text-[11px] text-[#07291B] flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate">
+                            <strong>{m.day}:</strong> {m.title}
+                          </span>
+                          <span className="font-mono text-[10px] text-[#006543] shrink-0">{m.prepTime}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setCartOpen(true)}
+                      className="w-full py-3.5 rounded-full bg-[#006543] hover:bg-[#07291B] text-white font-bold text-sm shadow-gb transition flex items-center justify-center gap-2"
+                    >
+                      <ShoppingBag className="w-4 h-4 text-[#FFCE49]" />
+                      <span>Đặt hộp & Chọn địa chỉ giao</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+
+                    <div className="flex items-center justify-center gap-4 text-[11px] text-[#594D35] pt-1">
+                      <span className="flex items-center gap-1">
+                        <Banknote className="w-3.5 h-3.5 text-[#006543]" /> Hỗ trợ COD
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <QrCode className="w-3.5 h-3.5 text-[#006543]" /> VietQR 24/7
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ================================================================
+            TAB 3: TRA CỨU ĐƠN HÀNG (ORDER TRACKING THỰC TẾ 6 CHẶNG ĐẮK LẮK -> HCM)
+        ================================================================ */}
+        {activeTab === 'tracking' && (
+          <motion.div
+            key="tab-tracking"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            className="py-10 lg:py-14 bg-[#F5F0E6]"
+          >
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-7">
+              {/* Top Header + Order Search */}
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div>
+                  <div className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E88A24]">
+                    TRA CỨU VẬN ĐƠN & LỘ TRÌNH DỰ KIẾN
+                  </div>
+                  <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#07291B] mt-1">
+                    Theo dõi đơn hàng của bạn
+                  </h1>
+                  <p className="text-sm text-[#594D35] mt-1">
+                    Nhập mã đơn hàng hoặc đăng nhập Gmail để xem chi tiết từng chặng từ lúc cắt vườn Đắk Lắk đến khi giao tận nhà.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSearchOrder} className="flex gap-2 w-full lg:w-auto">
+                  <div className="relative flex-1 lg:w-64">
+                    <Search className="w-4 h-4 text-[#006543] absolute left-3.5 top-3.5" />
+                    <input
+                      type="text"
+                      placeholder="Nhập mã đơn (VD: GB-8841)"
+                      value={searchCode}
+                      onChange={(e) => setSearchCode(e.target.value)}
+                      className="w-full pl-10 pr-3 py-3 rounded-full bg-white border border-[#006543]/20 focus:border-[#006543] outline-none text-xs font-mono uppercase text-[#07291B]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-5 py-3 rounded-full bg-[#006543] hover:bg-[#07291B] text-white text-xs font-bold transition shrink-0"
+                  >
+                    Tra cứu
+                  </button>
+                </form>
+              </div>
+
+              {/* Account Order Switcher Strip */}
+              <div className="p-4 rounded-2xl bg-white border border-[#006543]/12 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-[#594D35]">
+                    {userEmail ? `Đơn hàng (${userEmail}):` : 'Chọn nhanh mã đơn để xem:'}
+                  </span>
+                  {(myOrders.length > 0 ? myOrders : orders.slice(0, 4)).map((o) => {
+                    const active = currentOrder?.id === o.id;
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setSelectedOrderId(o.id)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-bold transition ${
+                          active
+                            ? 'bg-[#006543] text-white shadow-xs'
+                            : 'bg-[#F5F0E6] text-[#07291B] hover:bg-[#E2EFDC]'
+                        }`}
+                      >
+                        #{o.id} • {o.planName.split('—')[0].trim()}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!userEmail && (
+                  <button
+                    type="button"
+                    onClick={() => setLoginModalOpen(true)}
+                    className="px-4 py-1.5 rounded-full bg-[#E2EFDC] hover:bg-[#006543] text-[#006543] hover:text-white text-xs font-bold transition inline-flex items-center gap-1.5"
+                  >
+                    <Mail className="w-3.5 h-3.5" /> Đăng nhập Gmail để lọc đơn của bạn
+                  </button>
+                )}
+              </div>
+
+              {currentOrder && (
+                <div className="grid lg:grid-cols-12 gap-7 items-start">
+                  {/* Left: 6-Stage Realistic Logistics Timeline */}
+                  <div className="lg:col-span-7 rounded-3xl bg-white border border-[#006543]/15 p-6 sm:p-7 shadow-sm space-y-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#006543]/12">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#E2EFDC] text-[#006543] font-mono text-xs font-extrabold">
+                            #{currentOrder.id}
+                          </span>
+                          <span className="text-xs font-bold text-[#594D35]">
+                            Đặt lúc {currentOrder.createdAt}
+                          </span>
+                        </div>
+                        <h2 className="font-display font-extrabold text-xl text-[#07291B] mt-1.5">
+                          Lộ trình dự kiến: Đắk Lắk → {currentOrder.district}
+                        </h2>
+                        <p className="text-xs text-[#594D35] mt-0.5">
+                          Người nhận: <strong>{currentOrder.customerName}</strong> ({currentOrder.customerEmail})
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEmailPreviewOrder(currentOrder)}
+                          className="px-3.5 py-2 rounded-full bg-[#F5F0E6] hover:bg-[#E2EFDC] text-[#006543] text-xs font-bold inline-flex items-center gap-1.5 transition"
+                        >
+                          <Mail className="w-3.5 h-3.5" /> Xem Email xác nhận
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => advanceOrderTracking(currentOrder.id)}
+                          className="px-3.5 py-2 rounded-full bg-[#006543] hover:bg-[#07291B] text-white text-xs font-bold inline-flex items-center gap-1.5 transition"
+                        >
+                          <Play className="w-3.5 h-3.5 text-[#FFCE49]" /> Mô phỏng chặng tiếp theo
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 6-Stage Vertical Timeline */}
+                    <div className="relative pl-8 space-y-6 before:content-[''] before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#006543]/15">
+                      {ORDER_TRACKING_STAGES.map((stage, idx) => {
+                        const isDone = idx < currentOrder.trackingStep;
+                        const isCurrent = idx === currentOrder.trackingStep;
+                        const locationText =
+                          idx === ORDER_TRACKING_STAGES.length - 1
+                            ? `${currentOrder.ward}, ${currentOrder.district}`
+                            : stage.location;
+
+                        return (
+                          <div key={stage.key} className="relative">
+                            <div
+                              className={`absolute -left-8 top-0.5 w-6 h-6 rounded-full flex items-center justify-center border-2 transition ${
+                                isDone
+                                  ? 'bg-[#006543] border-[#006543] text-white'
+                                  : isCurrent
+                                  ? 'bg-[#FFCE49] border-[#006543] text-[#07291B] scale-110 shadow-md'
+                                  : 'bg-white border-[#006543]/25 text-slate-400'
+                              }`}
+                            >
+                              {isDone ? (
+                                <Check className="w-3.5 h-3.5" />
+                              ) : (
+                                <span className="text-[10px] font-mono font-extrabold">{idx + 1}</span>
+                              )}
+                            </div>
+
+                            <div
+                              className={`p-4 rounded-2xl border transition ${
+                                isCurrent
+                                  ? 'bg-[#E2EFDC]/55 border-[#006543] shadow-xs'
+                                  : isDone
+                                  ? 'bg-[#F5F0E6]/45 border-[#006543]/12'
+                                  : 'bg-white border-slate-200/80 opacity-75'
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="font-display font-extrabold text-sm text-[#07291B] flex items-center gap-2">
+                                  <span>{stage.title}</span>
+                                  {isCurrent && (
+                                    <span className="px-2 py-0.5 rounded-full bg-[#006543] text-white text-[10px] font-bold">
+                                      Đang xử lý
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[11px] font-mono font-bold text-[#006543]">
+                                  {stage.etaLabel}
+                                </span>
+                              </div>
+                              <div className="text-[11px] font-semibold text-[#72371E] mt-1 flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-[#006543]" /> {locationText}
+                              </div>
+                              <p className="text-xs text-[#594D35] mt-1.5 leading-relaxed">
+                                {stage.detail}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Right: Order Invoice + Member Controls + QR Lot Passport */}
+                  <div className="lg:col-span-5 space-y-5">
+                    {/* Order Summary Card */}
+                    <div className="rounded-3xl bg-white border border-[#006543]/15 p-6 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-display font-extrabold text-base text-[#07291B]">
+                          Chi tiết đơn #{currentOrder.id}
+                        </h3>
+                        <span className="px-2.5 py-1 rounded-full bg-[#F5F0E6] text-[#72371E] text-[11px] font-bold">
+                          {currentOrder.paymentMethod === 'cod' ? 'Trả tiền sau (COD)' : 'Chuyển khoản VietQR'}
+                        </span>
+                      </div>
+
+                      <div className="text-xs text-[#594D35] space-y-1 bg-[#F5F0E6]/70 p-3.5 rounded-2xl">
+                        <div className="font-bold text-[#07291B]">{currentOrder.streetAddress}</div>
+                        <div>{currentOrder.ward}, {currentOrder.district}, TP.HCM</div>
+                        <div>Khung giờ: <strong>{currentOrder.deliveryWindow}</strong> • SĐT: {currentOrder.phone}</div>
+                      </div>
+
+                      <div className="space-y-1.5 text-xs">
+                        <div className="font-bold text-[#72371E]">
+                          {currentOrder.planName} ({currentOrder.weightLabel}):
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {[...currentOrder.baseItemsSummary, ...currentOrder.leafyItemsSummary].map((it, idx) => (
+                            <div
+                              key={idx}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#F5F0E6]/60 flex justify-between text-[11px]"
+                            >
+                              <span className="truncate">{it.name}</span>
+                              <strong className="font-mono text-[#006543] ml-1">{it.weightLabel}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-[#006543]/12 flex items-baseline justify-between">
+                        <span className="text-xs font-bold text-[#594D35]">Tổng thanh toán</span>
+                        <span className="font-display font-extrabold text-2xl text-[#006543] font-mono">
+                          {fmtVND(currentOrder.totalAmount)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Member Retention Controls (Pause 1-tap & 24h 1-for-1 QC Ticket) */}
+                    <div className="rounded-3xl bg-white border border-[#006543]/15 p-5 space-y-3">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#72371E]">
+                        Quyền lợi & Hỗ trợ sau bán
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={toggleNextWeekPaused}
+                          className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-start gap-1 transition ${
+                            isNextWeekPaused
+                              ? 'bg-[#FFCE49]/30 border-[#E88A24] text-[#72371E]'
+                              : 'bg-[#F5F0E6]/70 border-[#006543]/15 text-[#07291B] hover:border-[#006543]'
+                          }`}
+                        >
+                          {isNextWeekPaused ? (
+                            <PlayCircle className="w-4 h-4 text-[#E88A24]" />
+                          ) : (
+                            <PauseCircle className="w-4 h-4 text-[#006543]" />
+                          )}
+                          <span>{isNextWeekPaused ? 'Mở lại tuần sau' : 'Tạm dừng tuần tới'}</span>
+                          <span className="text-[10px] font-normal opacity-80">Bảo lưu 100% không mất phí</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setIssueModalOpen(true)}
+                          className="p-3 rounded-2xl border bg-[#F5F0E6]/70 border-[#006543]/15 hover:border-[#006543] text-[#07291B] text-xs font-bold flex flex-col items-start gap-1 transition"
+                        >
+                          <AlertCircle className="w-4 h-4 text-[#E88A24]" />
+                          <span>Báo lỗi 1 đổi 1 (24h)</span>
+                          <span className="text-[10px] font-normal opacity-80">Truy mã lô & bù 100%</span>
+                        </button>
+                      </div>
+
+                      {qualityTickets.length > 0 && (
+                        <div className="p-3 rounded-xl bg-[#E2EFDC]/60 text-[11px] text-[#07291B]">
+                          <strong>Phiếu gần nhất:</strong> {qualityTickets[0].id} ({qualityTickets[0].itemName}) —{' '}
+                          <span className="text-[#006543] font-bold">{qualityTickets[0].status}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Compact QR Lot Passport */}
+                    <div className="rounded-3xl bg-[#07291B] text-white p-5 flex items-center gap-4">
+                      <div className="p-2.5 rounded-2xl bg-white shrink-0">
+                        <QRCodeSVG value={`GREENBOX|LOT:${currentOrder.lotCode}`} size={76} fgColor="#006543" />
+                      </div>
+                      <div className="space-y-1 min-w-0">
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FFCE49]">
+                          Hộ chiếu lô rau • {currentOrder.lotCode}
+                        </div>
+                        <div className="font-bold text-sm truncate">{primaryLot.farmName}</div>
+                        <div className="text-[11px] text-[#DEEEB5]">
+                          Test nhanh BVTV: Âm tính • Xe lạnh {primaryLot.temp}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setLabModalOpen(true)}
+                          className="text-[11px] font-bold text-[#FFCE49] hover:underline inline-flex items-center gap-1 pt-0.5"
+                        >
+                          <FileCheck2 className="w-3.5 h-3.5" /> Xem phiếu QUATEST 3 →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* FLOATING ZALO + HOTLINE QUICK SUPPORT */}
+      <div className="no-print fixed bottom-5 right-5 z-30 flex flex-col gap-2">
         <a
           href="tel:19006868"
-          title="Gọi Hotline 1900 6868"
-          className="h-11 px-4 rounded-full bg-[#006543] hover:bg-[#07291B] text-[#FFCE49] text-xs font-extrabold shadow-xl flex items-center gap-2 transition hover:-translate-y-0.5"
+          className="px-4 py-2.5 rounded-full bg-[#07291B] hover:bg-[#006543] text-white text-xs font-bold shadow-xl flex items-center gap-2 transition"
         >
-          <span>1900 6868</span>
+          <ShieldCheck className="w-4 h-4 text-[#FFCE49]" />
+          <span className="hidden sm:inline">Hotline 1900 6868</span>
         </a>
-      </div>
-
-      {/* MOBILE STICKY ORDER BAR */}
-      <div className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#006543]/15 px-4 py-3 flex items-center justify-between">
-        <div>
-          <div className="text-[11px] text-[#594D35]">{currentPlan.name}</div>
-          <div className="font-display font-extrabold text-lg text-[#006543] tabular-nums">
-            {fmtVND(displayTotal)}
-          </div>
-        </div>
         <button
-          onClick={() => setCartOpen(true)}
-          className="px-5 py-2.5 rounded-full bg-[#006543] text-white font-bold text-xs shadow-gb"
+          type="button"
+          onClick={() =>
+            pushToast('Zalo OA GreenBox sẵn sàng hỗ trợ 06:00 – 21:00 mỗi ngày!', 'info')
+          }
+          className="px-4 py-2.5 rounded-full bg-[#0068FF] hover:bg-[#0052CC] text-white text-xs font-bold shadow-xl flex items-center gap-2 transition"
         >
-          Đặt hộp ngay
+          <Sparkles className="w-4 h-4" />
+          <span className="hidden sm:inline">Zalo Tư vấn</span>
         </button>
       </div>
 
-      {/* QUICK-VIEW PRODUCE MODAL */}
-      <ProduceQuickViewModal
-        item={quickViewItem}
-        isSelected={quickViewItem ? selectedLeafyIds.includes(quickViewItem.id) : false}
-        onClose={() => setQuickViewItem(null)}
-        onSelectLeafy={toggleOrSwapLeafy}
+      {/* MODALS */}
+      <ProduceQuickViewModal item={quickViewItem} onClose={() => setQuickViewItem(null)} />
+
+      <OrderEmailPreviewModal
+        order={emailPreviewOrder}
+        onClose={() => setEmailPreviewOrder(null)}
       />
 
       {/* QUATEST 3 LAB MODAL */}
       <AnimatePresence>
         {labModalOpen && (
           <motion.div
-            role="dialog"
-            aria-modal="true"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setLabModalOpen(false)}
-            className="fixed inset-0 z-50 bg-[#07291B]/65 backdrop-blur-sm flex items-center justify-center p-4"
+            className="no-print fixed inset-0 z-50 bg-[#07291B]/65 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto"
+              className="w-full max-w-lg rounded-3xl bg-white p-6 space-y-4 shadow-2xl"
             >
-              <div className="flex items-start justify-between border-b border-slate-200 pb-4 mb-5">
+              <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#006543]">
-                    ISO/IEC 17025 • QUATEST 3
+                  <div className="text-[11px] font-extrabold uppercase text-[#006543]">
+                    Chứng thư kiểm nghiệm độc lập
                   </div>
-                  <h3 className="font-display font-extrabold text-xl text-[#07291B] mt-1">
-                    Phiếu Kiểm Nghiệm An Toàn Thực Phẩm
+                  <h3 className="font-display font-extrabold text-xl text-[#07291B]">
+                    {primaryLot.qcGate3.lab}
                   </h3>
-                  <div className="text-xs text-[#594D35]">Số phiếu: {mainLot.qcGate3.certNo}</div>
                 </div>
                 <button
                   onClick={() => setLabModalOpen(false)}
-                  className="p-2 rounded-full hover:bg-slate-100 text-slate-400"
+                  className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-
-              <div className="bg-[#E2EFDC] rounded-2xl p-4 mb-5 flex items-center justify-between gap-3">
-                <div className="text-xs text-[#07291B] space-y-1">
-                  <div><strong>Mã lô:</strong> <span className="font-mono font-bold text-[#006543]">{mainLot.code}</span></div>
-                  <div><strong>Vùng trồng:</strong> {mainLot.farmName}</div>
-                </div>
-                <span className="stamp-official px-3 py-1 rounded text-[10px] shrink-0">ĐẠT CHUẨN ATTP</span>
-              </div>
-
-              <table className="w-full text-xs mb-5">
-                <thead>
-                  <tr className="border-b border-slate-200 text-[#594D35]">
-                    <th className="py-2 text-left">Chỉ tiêu</th>
-                    <th className="py-2 text-left">Kết quả</th>
-                    <th className="py-2 text-right">Đánh giá</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  <tr><td className="py-2.5 font-medium">42 hoạt chất BVTV</td><td className="py-2.5 font-mono">Không phát hiện</td><td className="py-2.5 text-right font-bold text-[#006543]">ĐẠT</td></tr>
-                  <tr><td className="py-2.5 font-medium">Nitrat (NO₃⁻)</td><td className="py-2.5 font-mono">112 mg/kg</td><td className="py-2.5 text-right font-bold text-[#006543]">ĐẠT</td></tr>
-                  <tr><td className="py-2.5 font-medium">Kim loại nặng (Pb, Cd)</td><td className="py-2.5 font-mono">&lt; 0.01 mg/kg</td><td className="py-2.5 text-right font-bold text-[#006543]">ĐẠT</td></tr>
-                  <tr><td className="py-2.5 font-medium">Vi sinh (E.coli, Salmonella)</td><td className="py-2.5 font-mono">Âm tính / 25g</td><td className="py-2.5 text-right font-bold text-[#006543]">ĐẠT</td></tr>
-                </tbody>
-              </table>
-
-              <div className="flex justify-end">
-                <button
-                  onClick={() => setLabModalOpen(false)}
-                  className="px-5 py-2.5 rounded-full bg-[#006543] text-white text-xs font-bold"
-                >
-                  Đóng
-                </button>
+              <div className="p-4 rounded-2xl bg-[#F5F0E6] space-y-2 text-xs text-[#07291B]">
+                <div><strong>Số phiếu:</strong> <span className="font-mono">{primaryLot.qcGate3.certNo}</span></div>
+                <div><strong>Tiêu chuẩn:</strong> {primaryLot.standard}</div>
+                <div><strong>Kết quả Gate 1 (Tại vườn):</strong> {primaryLot.qcGate1.nitrateValue}</div>
+                <div><strong>Kết quả QUATEST 3:</strong> {primaryLot.qcGate3.summary}</div>
               </div>
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 24H QUALITY ISSUE MODAL */}
+      <AnimatePresence>
+        {issueModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIssueModalOpen(false)}
+            className="no-print fixed inset-0 z-50 bg-[#07291B]/65 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.form
+              onSubmit={handleSubmitIssue}
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl bg-white p-6 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-display font-extrabold text-lg text-[#07291B]">
+                  Báo lỗi 1 đổi 1 trong 24 giờ
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIssueModalOpen(false)}
+                  className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-bold text-[#07291B] mb-1">Sản phẩm gặp vấn đề</label>
+                  <input
+                    type="text"
+                    value={issueItemName}
+                    onChange={(e) => setIssueItemName(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#006543]/20 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-[#07291B] mb-1">Mô tả tình trạng</label>
+                  <textarea
+                    rows={3}
+                    value={issueReason}
+                    onChange={(e) => setIssueReason(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#006543]/20 outline-none"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-3 rounded-full bg-[#006543] hover:bg-[#07291B] text-white text-xs font-bold transition"
+              >
+                Gửi yêu cầu bù 100% (gắn mã lô {currentOrder?.lotCode})
+              </button>
+            </motion.form>
           </motion.div>
         )}
       </AnimatePresence>

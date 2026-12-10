@@ -1,3 +1,5 @@
+export type ActiveTab = 'about' | 'shop' | 'tracking';
+
 export type PortalMode = 'b2c' | 'member' | 'trace' | 'b2b' | 'ops';
 
 export type SubscriptionPlanId =
@@ -9,13 +11,28 @@ export type SubscriptionPlanId =
   | 'eatclean_month'
   | 'eatclean_quarter';
 
+export interface PlanBaseSpec {
+  itemId: string;
+  weightLabel: string;
+  weightKg: number;
+}
+
 export interface SubscriptionPlan {
   id: SubscriptionPlanId;
   line: 'trial' | 'family' | 'eatclean';
   period: 'trial' | 'week' | 'month' | 'quarter';
   name: string;
+  shortName: string;
   shortPeriod: string;
   weightLabel: string;
+  weightKg: number;
+  baseCount: number;
+  leafyCount: number;
+  leafyGramLabel: string;
+  mealsEstimate: string;
+  retailRefTotal: number;
+  includedBaseSpecs: PlanBaseSpec[];
+  defaultLeafyIds: string[];
   badge?: string;
   boxes: number;
   priceTotal: number;
@@ -23,6 +40,15 @@ export interface SubscriptionPlan {
   savings: number;
   frequency: string;
   description: string;
+}
+
+export interface DistrictWardOption {
+  id: string;
+  name: string;
+  deliveryDays: string;
+  deliveryWindow: string;
+  shipFeeUnderThreshold: number;
+  wards: string[];
 }
 
 export interface ProduceItem {
@@ -63,25 +89,43 @@ export interface MealSuggestion {
   prepTime: string;
 }
 
+export interface OrderItemLine {
+  name: string;
+  weightLabel: string;
+}
+
 export interface B2COrder {
   id: string;
   customerName: string;
+  customerEmail: string;
   phone: string;
+  district: string;
+  ward: string;
+  streetAddress: string;
   apartment: string;
+  deliveryWindow: string;
   clusterId: string;
   clusterName: string;
   planId: SubscriptionPlanId;
   planName: string;
+  weightLabel: string;
+  subtotal: number;
+  shippingFee: number;
   totalAmount: number;
   discountAmount: number;
   referralCode?: string;
-  paymentMethod: 'vietqr' | 'momo' | 'cod';
+  paymentMethod: 'vietqr' | 'cod';
+  baseItemsSummary: OrderItemLine[];
   leafyIds: string[];
   leafyNames: string[];
+  leafyItemsSummary: OrderItemLine[];
+  addonsSummary: { name: string; price: number }[];
   allowSeasonalSub: boolean;
   createdAt: string;
-  status: 'Đã chốt D-2' | 'Đang thu hoạch' | 'Đang giao cụm' | 'Đã giao sảnh';
-  trackingStep: number; // 0..4
+  emailSentAt: string;
+  lotCode: string;
+  status: string;
+  trackingStep: number; // 0..5
 }
 
 export interface QualityTicket {

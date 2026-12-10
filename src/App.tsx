@@ -1,6 +1,7 @@
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ToastStack } from './components/ui/ToastStack';
+import { GmailLoginModal } from './components/ui/GmailLoginModal';
 import { CheckoutDrawer } from './components/b2c/CheckoutDrawer';
 import { GreenboxLanding } from './features/onepage/GreenboxLanding';
 
@@ -13,6 +14,7 @@ export default function App() {
       </main>
       <Footer />
       <CheckoutDrawer />
+      <GmailLoginModal />
       <ToastStack />
     </div>
   );
