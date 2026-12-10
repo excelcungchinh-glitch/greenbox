@@ -210,20 +210,22 @@ export function FamilyGardenTab() {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="rounded-3xl overflow-hidden border-2 border-white/15 shadow-2xl relative aspect-[16/11]">
+            <div className="rounded-3xl overflow-hidden border-2 border-white/20 shadow-2xl relative aspect-[16/11] bg-[#07291B]">
               <img
-                src="images/farm-diary.jpeg"
-                alt="Vườn rau gia đình GreenBox"
+                src="images/vuon-rau-gia-dinh.jpg"
+                alt="GreenBox Vườn rau gia đình — Vườn Nhà Thỏ"
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#07291B]/85 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#07291B]/60 via-transparent to-transparent" />
+              <div className="absolute top-3 left-3">
+                <span className="px-3 py-1.5 rounded-full bg-[#FFCE49] text-[#07291B] text-[11px] font-extrabold shadow">
+                  Gói Gia đình &amp; Premium Freeship
+                </span>
+              </div>
+              <div className="absolute bottom-3 left-3">
                 <div className="px-3.5 py-2 rounded-2xl bg-white/95 text-[#07291B] text-xs font-bold shadow">
                   Chỉ từ <span className="text-[#006543] font-mono text-sm font-extrabold">490.000đ</span> / 3 tháng
                 </div>
-                <span className="px-3 py-1.5 rounded-full bg-[#FFCE49] text-[#07291B] text-[11px] font-extrabold">
-                  Gói Gia đình &amp; Premium Freeship
-                </span>
               </div>
             </div>
           </div>
