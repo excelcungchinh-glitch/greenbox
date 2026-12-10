@@ -94,6 +94,7 @@ interface GreenboxState {
   setCartOpen: (open: boolean) => void;
   setLotCode: (code: string) => void;
   setSelectedOrderId: (orderId: string) => void;
+  importTrackedOrder: (order: B2COrder) => void;
   toggleNextWeekPaused: () => void;
   advanceMemberTracking: () => void;
   advanceOrderTracking: (orderId: string) => void;
@@ -196,6 +197,22 @@ export const useGreenboxStore = create<GreenboxState>()(
       setCartOpen: (isCartOpen) => set({ isCartOpen }),
       setLotCode: (selectedLotCode) => set({ selectedLotCode }),
       setSelectedOrderId: (selectedOrderId) => set({ selectedOrderId }),
+
+      importTrackedOrder: (order) => {
+        const exists = get().orders.some((o) => o.id.toUpperCase() === order.id.toUpperCase());
+        if (!exists) {
+          set((s) => ({
+            orders: [order, ...s.orders],
+            selectedOrderId: order.id,
+            activeTab: 'tracking',
+          }));
+        } else {
+          set({
+            selectedOrderId: order.id,
+            activeTab: 'tracking',
+          });
+        }
+      },
 
       swapBaseItem: (baseId) => {
         const current = get().swappedBaseMap;
