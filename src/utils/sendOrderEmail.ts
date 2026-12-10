@@ -140,6 +140,8 @@ export function parseTrackedOrderFromUrl(): { trackId: string; order?: B2COrder 
 }
 
 export function buildPremiumEmailHtml(order: B2COrder, trackingUrl: string): string {
+  const shortQrUrl = `${LIVE_SITE_URL}?track=${encodeURIComponent(order.id)}`;
+  const qrImageUrl = `https://quickchart.io/qr?size=160&dark=006543&light=ffffff&margin=1&text=${encodeURIComponent(shortQrUrl)}`;
   const paymentLabel =
     order.paymentMethod === 'cod'
       ? 'Thanh toán khi nhận hàng (COD)'
@@ -309,7 +311,7 @@ export function buildPremiumEmailHtml(order: B2COrder, trackingUrl: string): str
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF8F4;border:1.5px solid #006543;border-radius:16px;">
             <tr>
               <td width="132" align="center" style="padding:16px 12px 16px 18px;vertical-align:middle;">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&color=006543&bgcolor=FFFFFF&data=${encodeURIComponent(trackingUrl)}" width="116" height="116" alt="QR Tra cứu đơn #${escapeHtml(order.id)}" style="display:block;border-radius:10px;border:4px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.08);" />
+                <img src="${qrImageUrl}" width="116" height="116" alt="QR Tra cứu đơn #${escapeHtml(order.id)}" style="display:block;border-radius:10px;border:4px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.08);" />
               </td>
               <td style="padding:16px 18px 16px 8px;vertical-align:middle;">
                 <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#E88A24;text-transform:uppercase;">Mã QR Thông Tin &amp; Truy Xuất</div>
