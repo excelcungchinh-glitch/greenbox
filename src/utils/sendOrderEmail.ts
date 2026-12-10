@@ -1,7 +1,7 @@
 import type { B2COrder } from '../types/greenbox';
 
 const APPS_SCRIPT_EMAIL_URL =
-  'https://script.google.com/macros/s/AKfycbxAXj02ZhnCO2bzg8mUN_bD3e1tnjmbuEgsuaus3v5sX3wgczcOY-4wxx1H4yIsdrottA/exec';
+  'https://script.google.com/macros/s/AKfycbyhlaqZrfsAqEejgknKFhCPU2nVkUCOrflDoeHNy-FHYeMys3ZiqBdIr6S7Q36Hk8jMZg/exec';
 
 const LIVE_SITE_URL = 'https://excelcungchinh-glitch.github.io/greenbox/';
 
